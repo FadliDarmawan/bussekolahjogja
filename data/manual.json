@@ -1,0 +1,49 @@
+{
+  "services": [
+    {
+      "slug": "sleman",
+      "name": "SiBulan",
+      "region": "Sleman",
+      "color": "#e8590c",
+      "center": [
+        110.38,
+        -7.72
+      ],
+      "zoom": 10.5
+    },
+    {
+      "slug": "gunungkidul",
+      "name": "SiBONA",
+      "region": "Gunungkidul",
+      "color": "#2f9e44",
+      "center": [
+        110.62,
+        -7.95
+      ],
+      "zoom": 10
+    },
+    {
+      "slug": "bantul",
+      "name": "PANGAS",
+      "region": "Bantul",
+      "color": "#1c7ed6",
+      "center": [
+        110.3,
+        -7.88
+      ],
+      "zoom": 10.5
+    },
+    {
+      "slug": "kulonprogo",
+      "name": "Bus Sekolahku",
+      "region": "Kulon Progo",
+      "color": "#ae3ec9",
+      "center": [
+        110.16,
+        -7.865
+      ],
+      "zoom": 12
+    }
+  ],
+  "routes": []
+}

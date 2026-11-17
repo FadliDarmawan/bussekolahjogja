@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Bus Sekolah Hub · Aplikasi Terintegrasi Bus Sekolah Jogja</title>
+  <meta name="description" content="Bus Sekolah Hub by Transport for Yogyakarta. Peta rute dan jam keberangkatan bus sekolah di Daerah Istimewa Yogyakarta: SiBulan (Sleman), SiBONA (Gunungkidul), PANGAS (Bantul), dan Bus Sekolahku (Kulon Progo).">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#171a21"/><path d="M9 21V12.5A3.5 3.5 0 0 1 12.5 9h7a3.5 3.5 0 0 1 3.5 3.5V21H9Z" fill="#ffc933"/><rect x="11" y="12" width="10" height="4.5" rx="1" fill="#171a21"/><circle cx="13" cy="21" r="2" fill="#171a21"/><circle cx="19" cy="21" r="2" fill="#171a21"/></svg>
+      <div>
+        <h1>Bus Sekolah Hub</h1>
+        <p>Aplikasi Terintegrasi Bus Sekolah Jogja</p>
+        <div class="by">by <span class="by-logo"><img src="assets/logo-tfy-putih.svg" alt="Transport for Yogyakarta" height="18"></span></div>
+      </div>
+    </div>
+    <nav id="tabs" class="tabs" aria-label="Pilih layanan"></nav>
+  </header>
+
+  <div id="map" aria-label="Peta rute bus sekolah"></div>
+
+  <aside id="panel" class="panel" data-snap="half">
+    <button id="sheet-handle" class="handle" type="button" aria-label="Ubah tinggi panel"><span></span></button>
+    <div id="panel-body" class="panel-body"></div>
+  </aside>
+
+  <noscript><p class="noscript">Situs ini memerlukan JavaScript untuk menampilkan peta.</p></noscript>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+  <script src="https://unpkg.com/protomaps-themes-base@4.5.0/dist/protomaps-themes-base.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

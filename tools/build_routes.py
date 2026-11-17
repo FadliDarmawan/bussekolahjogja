@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""
+Bangun data/routes.json dari file KMZ (Google My Maps) + data/manual.json.
+
+Pemakaian:
+    python tools/build_routes.py kmz/*.kmz     (semua KMZ di folder kmz/)
+
+Sumber data:
+  - SiBONA (Gunungkidul): "<Asal>_-_Wonosari.kmz", dua LineString (pergi & pulang).
+  - SiBulan (Sleman): sleman-sibulan.kmz, tiap LineString = satu rute pergi-pulang
+    (berangkat lalu kembali). Dipecah di titik terjauh dari awal -> Berangkat / Pulang.
+  - PANGAS (Bantul): bantul-jalur-1.kmz (garis) + bantul-halte.kmz (titik halte).
+  - Bus Sekolahku (Kulon Progo): kulonprogo-rute-b.kmz (loop; Rute A = kebalikannya)
+    + kulonprogo-halte.kmz. Arah jarum jam ditentukan dari luas bertanda (shoelace).
+  - Titik halte kembar (dua sisi jalan, nama sama) digabung jadi satu.
+"""
+import json
+import math
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SERVICE = "gunungkidul"
+TOLERANCE_DEG = 2e-5  # ± 2 m, cukup halus untuk peta kabupaten
+
+# Warna per rute agar jalur yang bertumpuk di Wonosari tetap bisa dibedakan.
+PALETTE = ["#2f9e44", "#1c7ed6", "#e8590c", "#ae3ec9", "#d6336c", "#0c8599", "#e67700"]
+
+# Nama titik ujung yang lebih informatif (opsional).
+ORIGIN_DETAIL = {
+    "Gedangsari": "Gedangsari (Jl. Wedi–Wonosari)",
+    "Nglipar": "Wotogalah, Nglipar",
+    "Ponjong": "Kantor Kec. Ponjong",
+    "Semanu": "Semanu (Jl. Jend. Sudirman)",
+    "Semin": "Tukluk, Semin",
+    "Sokoliman": "Sokoliman, Karangmojo",
+    "Tanjungsari": "Tanjungsari (Kedu, Ngestirejo)",
+}
+HUB = "Wonosari (Jl. Ki Demang Wonopawiro)"
+
+
+def haversine_km(a, b):
+    r = 6371.0088
+    p1, p2 = math.radians(a[1]), math.radians(b[1])
+    dphi = p2 - p1
+    dlmb = math.radians(b[0] - a[0])
+    h = math.sin(dphi / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dlmb / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(h))
+
+
+def simplify(points, tol):
+    """Douglas–Peucker iteratif."""
+    if len(points) < 3:
+        return points
+    keep = [False] * len(points)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(points) - 1)]
+    while stack:
+        i, j = stack.pop()
+        ax, ay = points[i]
+        bx, by = points[j]
+        dx, dy = bx - ax, by - ay
+        norm = dx * dx + dy * dy
+        far, idx = 0.0, -1
+        for k in range(i + 1, j):
+            px, py = points[k]
+            if norm == 0:
+                d = math.hypot(px - ax, py - ay)
+            else:
+                t = max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / norm))
+                d = math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+            if d > far:
+                far, idx = d, k
+        if far > tol and idx != -1:
+            keep[idx] = True
+            stack += [(i, idx), (idx, j)]
+    return [p for p, k in zip(points, keep) if k]
+
+
+def read_lines(kmz_path):
+    with zipfile.ZipFile(kmz_path) as z:
+        kml = z.read("doc.kml").decode("utf-8")
+    lines = {}
+    for pm in re.findall(r"<Placemark>(.*?)</Placemark>", kml, re.S):
+        if "<LineString" not in pm:
+            continue
+        name = re.search(r"<name>(.*?)</name>", pm, re.S).group(1).strip()
+        raw = re.search(r"<coordinates>(.*?)</coordinates>", pm, re.S).group(1).split()
+        pts = [tuple(float(v) for v in c.split(",")[:2]) for c in raw]
+        lines[name] = pts
+    return lines
+
+
+def build_route(kmz_path, color):
+    origin = Path(kmz_path).stem.split("_-_")[0].replace("_", " ").strip()
+    lines = read_lines(kmz_path)
+    to_hub = next((n for n in lines if n.lower().startswith(origin.lower()) and n.lower().endswith("wonosari")), None)
+    from_hub = next((n for n in lines if n.lower().startswith("wonosari")), None)
+    if not to_hub or not from_hub:
+        raise SystemExit(f"{kmz_path}: jalur '{origin} - Wonosari' / 'Wonosari - {origin}' tidak lengkap: {list(lines)}")
+
+    o_name = ORIGIN_DETAIL.get(origin, origin)
+    directions = []
+    for label, line_name in ((f"{origin} → Wonosari", to_hub), (f"Wonosari → {origin}", from_hub)):
+        pts = [[round(x, 5), round(y, 5)] for x, y in simplify(lines[line_name], TOLERANCE_DEG)]
+        directions.append({"id": "ke-wonosari" if line_name == to_hub else "dari-wonosari", "label": label, "geometry": pts})
+
+    main = directions[0]["geometry"]
+    km = sum(haversine_km(a, b) for a, b in zip(main, main[1:]))
+    start, end = main[0], main[-1]
+    return {
+        "id": f"sibona-{origin.lower().replace(' ', '-')}",
+        "service": SERVICE,
+        "name": f"{origin} – Wonosari",
+        "from": o_name,
+        "to": HUB,
+        "color": color,
+        "lengthKm": round(km, 1),
+        "geometryQuality": "detailed",
+        "note": "Jalur digambar dari file KMZ. Halte di sepanjang rute belum tercatat.",
+        "schedule": [],
+        "directions": directions,
+        "stops": [
+            {"name": o_name, "lng": start[0], "lat": start[1]},
+            {"name": HUB, "lng": end[0], "lat": end[1]},
+        ],
+    }
+
+
+# ---------------------------------------------------------------- umum
+
+def read_placemarks(kmz_path):
+    """-> (lines, points); lines = [(nama, [(lng,lat)...])], points = [(nama, (lng,lat))]."""
+    with zipfile.ZipFile(kmz_path) as z:
+        kml = z.read("doc.kml").decode("utf-8")
+    lines, points = [], []
+    for pm in re.findall(r"<Placemark>(.*?)</Placemark>", kml, re.S):
+        name = re.search(r"<name>(.*?)</name>", pm, re.S).group(1).strip()
+        raw = re.search(r"<coordinates>(.*?)</coordinates>", pm, re.S).group(1).split()
+        pts = [tuple(float(v) for v in c.split(",")[:2]) for c in raw]
+        (lines if "<LineString" in pm else points).append((name, pts if "<LineString" in pm else pts[0]))
+    return lines, points
+
+
+def dist_m(a, b):
+    return haversine_km(a, b) * 1000
+
+
+def nearest_idx(line, p, lo=0, hi=None):
+    hi = len(line) if hi is None else hi
+    return min(range(lo, hi), key=lambda k: dist_m(line[k], p))
+
+
+def signed_area(pts):
+    """> 0 = berlawanan jarum jam (x = bujur, y = lintang)."""
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1])) / 2
+
+
+def simp(points):
+    return [[round(x, 5), round(y, 5)] for x, y in simplify(list(points), TOLERANCE_DEG)]
+
+
+def length_km(geom):
+    return round(sum(haversine_km(a, b) for a, b in zip(geom, geom[1:])), 1)
+
+
+def merge_stops(points):
+    """Gabungkan titik bernama sama (dua sisi jalan) -> satu halte di titik tengah."""
+    groups = {}
+    for name, p in points:
+        groups.setdefault(name, []).append(p)
+    return [(n, (sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps))) for n, ps in groups.items()]
+
+
+def order_stops(stops, line):
+    """Urutkan halte menurut posisi terdekat di sepanjang garis."""
+    return sorted(stops, key=lambda s: nearest_idx(line, s[1]))
+
+
+def stop_json(stops):
+    return [{"name": n, "lng": round(p[0], 6), "lat": round(p[1], 6)} for n, p in stops]
+
+
+def split_out_and_back(line):
+    """Garis pergi-pulang (mulai = akhir): pecah di titik terjauh dari awal."""
+    far = max(range(len(line)), key=lambda k: dist_m(line[k], line[0]))
+    return line[: far + 1], line[far:]
+
+
+# ---------------------------------------------------------------- SiBulan (Sleman)
+
+SLEMAN = [
+    # (nama garis di KMZ, id, nama rute, titik awal, titik akhir, warna, jadwal)
+    ("Adisutjipto - Pakem", "sibulan-adisutjipto-pakem", "SiBulan · Adisutjipto – Pakem",
+     "Adisutjipto", "Pakem", "#e8590c",
+     [{"label": "Berangkat sekolah", "start": "06:00", "end": "08:00"},
+      {"label": "Pulang sekolah", "start": "14:00", "end": "16:00"}]),
+    ("Dishub Sleman - Pasar Godean", "sibulan-dishub-godean", "SiBulan · Dishub Sleman – Godean",
+     "Dishub Sleman", "Pasar Godean", "#f08c00",
+     [{"label": "Berangkat sekolah", "start": "06:00", "end": "07:00"},
+      {"label": "Pulang sekolah", "start": "14:00", "end": "16:00"}]),
+]
+
+
+def short(n):
+    return n.replace("Pasar ", "")
+
+
+def build_sleman(kmz_path):
+    lines, points = read_placemarks(kmz_path)
+    line_by_name = dict(lines)
+    pt = {n: p for n, p in points if len(n) < 25}
+    routes = []
+    for lname, rid, name, a, b, color, schedule in SLEMAN:
+        out, back = split_out_and_back(line_by_name[lname])
+        directions = [
+            {"id": "berangkat", "label": f"{short(a)} - {short(b)}", "geometry": simp(out)},
+            {"id": "pulang", "label": f"{short(b)} - {short(a)}", "geometry": simp(back)},
+        ]
+        directions[0]["stopNames"] = [a, b]
+        directions[1]["stopNames"] = [b, a]
+        routes.append({
+            "id": rid, "service": "sleman", "name": name, "from": a, "to": b, "color": color,
+            "lengthKm": length_km(directions[0]["geometry"]), "geometryQuality": "detailed",
+            "note": "Jalur digambar dari file KMZ. Arah Berangkat dan Pulang memakai jalur masing-masing.",
+            "schedule": schedule, "directions": directions,
+            "stops": stop_json([(a, pt[a]), (b, pt[b])]),
+        })
+    return routes
+
+
+# ---------------------------------------------------------------- PANGAS (Bantul)
+
+def build_bantul(line_kmz, stops_kmz, turn_name="Alun-alun Triwidadi", near_m=60):
+    """Garis Palbapang -> putar balik -> Palbapang, dipecah di halte putar balik (Alun-alun Triwidadi)."""
+    (name, line), = read_placemarks(line_kmz)[0]
+    stops = merge_stops(read_placemarks(stops_kmz)[1])
+    turn = dict(stops)[turn_name]
+    cut = nearest_idx(line, turn)
+    out, back = line[: cut + 1], line[cut:]
+
+    def stops_on(half, reverse=False):
+        """Halte yang berada <= near_m dari garis separuh ini (+ halte putar balik), urut sepanjang garis."""
+        picked = []
+        for n, p in stops:
+            i = nearest_idx(half, p)
+            if n == turn_name or dist_m(half[i], p) <= near_m:
+                picked.append((i, n))
+        return [n for _, n in sorted(picked)]
+
+    out_names, back_names = stops_on(out), stops_on(back)
+    # halte putar balik tepat di ujung: pastikan jadi yang terakhir/pertama
+    out_names = [n for n in out_names if n != turn_name] + [turn_name]
+    back_names = [turn_name] + [n for n in back_names if n != turn_name]
+    directions = [
+        {"id": "berangkat", "label": "Palbapang - Pajangan", "geometry": simp(out), "stopNames": out_names},
+        {"id": "pulang", "label": "Pajangan - Palbapang", "geometry": simp(back), "stopNames": back_names},
+    ]
+    all_pts = dict(stops)
+    used = []
+    for n in out_names + back_names:
+        if n not in used:
+            used.append(n)
+    first = out_names[0]
+    return [{
+        "id": "pangas-jalur-1", "service": "bantul", "name": "PANGAS · Jalur 1",
+        "from": first, "to": "Pajangan", "color": "#1c7ed6",
+        "lengthKm": length_km(directions[0]["geometry"]), "geometryQuality": "detailed",
+        "note": "Jalur 1 Bus Sekolah Bantul (Pangkas): berangkat dari Terminal Palbapang sampai Alun-alun Triwidadi, lalu pulang kembali ke Terminal Palbapang. Jalur digambar dari file KMZ.",
+        "schedule": [], "directions": directions, "stops": stop_json([(n, all_pts[n]) for n in used]),
+    }]
+
+
+# ---------------------------------------------------------------- Bus Sekolahku (Kulon Progo)
+
+def build_kulonprogo(line_kmz, stops_kmz):
+    (name, line), = read_placemarks(line_kmz)[0]
+    stops = merge_stops(read_placemarks(stops_kmz)[1])
+    n = len(line)
+
+    def pos(s):  # Dishub = titik awal & akhir loop -> posisi 0
+        i = nearest_idx(line, s[1])
+        return 0 if i > n - 30 else i
+
+    ordered = sorted(stops, key=pos)
+    names = [s[0] for s in ordered]
+    b_is_ccw = signed_area(line) > 0  # Rute B (file) berlawanan jarum jam?
+    cw_line = line[::-1] if b_is_ccw else line
+    ccw_line = line if b_is_ccw else line[::-1]
+    # urutan halte mengikuti arah B; searah jarum jam = urutan dibalik bila B berlawanan jarum jam
+    ccw_names = names if b_is_ccw else [names[0]] + names[:0:-1]
+    cw_names = [names[0]] + ccw_names[:0:-1]
+    hub = names[0]
+    print(f"  Kulon Progo: Rute B (file) = {'berlawanan' if b_is_ccw else 'searah'} jarum jam, luas bertanda {signed_area(line):.3e}")
+    spec = [  # Rute A = searah jarum jam, Rute B = berlawanan jarum jam
+        ("a", "A", "Searah Jarum Jam", cw_line, cw_names, "#ae3ec9"),
+        ("b", "B", "Berlawanan Jarum Jam", ccw_line, ccw_names, "#7048e8"),
+    ]
+    routes = []
+    for rid, letter, arah, geom, stop_names, color in spec:
+        g = simp(geom)
+        by_name = dict(ordered)
+        routes.append({
+            "id": f"bus-sekolahku-{rid}", "service": "kulonprogo",
+            "name": f"Bus Sekolahku · {letter} ({arah})", "from": hub, "to": hub, "color": color,
+            "lengthKm": length_km(g), "geometryQuality": "detailed",
+            "note": "Rute berbentuk loop. Rute A adalah kebalikan Rute B. Jalur digambar dari file KMZ.",
+            "schedule": [],
+            "directions": [{"id": "loop", "label": f"{letter} ({arah})", "sub": f"Loop dari dan kembali ke {hub}",
+                            "geometry": g, "stopNames": stop_names}],
+            "stops": stop_json([(n, by_name[n]) for n in stop_names]),
+        })
+    return routes
+
+
+def main(paths):
+    if not paths:
+        raise SystemExit(__doc__)
+    manual = json.loads((ROOT / "data" / "manual.json").read_text("utf-8"))
+    paths = sorted(Path(p) for p in paths)
+    sibona = [p for p in paths if p.stem.endswith("_-_Wonosari")]
+    kmz_routes = [build_route(p, PALETTE[i % len(PALETTE)]) for i, p in enumerate(sibona)]
+    k = ROOT / "kmz"
+    kmz_routes = (
+        build_sleman(k / "sleman-sibulan.kmz")
+        + kmz_routes
+        + build_bantul(k / "bantul-jalur-1.kmz", k / "bantul-halte.kmz")
+        + build_kulonprogo(k / "kulonprogo-rute-b.kmz", k / "kulonprogo-halte.kmz")
+    )
+    routes = manual["routes"] + kmz_routes
+    out = {"services": manual["services"], "routes": routes}
+    (ROOT / "data").mkdir(exist_ok=True)
+    (ROOT / "data" / "routes.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    pts = sum(len(d["geometry"]) for r in routes for d in r["directions"])
+    print(f"{len(routes)} rute, {pts} titik -> data/routes.json")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
