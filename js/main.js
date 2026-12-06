@@ -45,7 +45,22 @@ function initSheet() {
 }
 
 /* ---------- aplikasi ---------- */
+/** Ambil kunci dari /api/env (Vercel). Gagal/kosong -> pakai nilai dari env.js. */
+async function loadEnv() {
+  try {
+    const res = await fetch("/api/env", { cache: "no-store" });
+    if (!res.ok) return;
+    const env = await res.json();
+    if (env.protomapsApiKey) CONFIG.protomapsApiKey = env.protomapsApiKey;
+    if (env.pmtilesUrl) CONFIG.pmtilesUrl = env.pmtilesUrl;
+  } catch { /* lokal / tanpa fungsi serverless */ }
+  if (!CONFIG.protomapsApiKey && !CONFIG.pmtilesUrl) {
+    console.warn("PROTOMAPS_API_KEY tidak terbaca: peta memakai OSM sementara. Cek Environment Variables Vercel lalu redeploy.");
+  }
+}
+
 async function boot() {
+  await loadEnv();
   body.innerHTML = loadingHTML;
 
   let data;
