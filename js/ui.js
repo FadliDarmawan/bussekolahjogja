@@ -2,7 +2,7 @@
  * Template HTML murni: (data) => string. Tanpa akses DOM, jadi mudah diuji.
  * Navigasi memakai <a href="#/..."> biasa supaya setiap tampilan punya tautan sendiri.
  */
-import { scheduleStatus, fmtTime, fmtWindow } from "./schedule.js";
+import { scheduleStatus, fmtTime } from "./schedule.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESC[c]);
@@ -36,9 +36,9 @@ export function tabsHTML({ services, routes, slug }) {
 function whenHTML(status) {
   switch (status.state) {
     case "live":
-      return `<div class="when live"><span class="when-label"><i class="pulse"></i>Beroperasi</span><span class="when-val">s.d. ${fmtTime(status.slot.end)}</span></div>`;
+      return `<div class="when live"><span class="when-label"><i class="pulse"></i>Baru berangkat</span><span class="when-val">${fmtTime(status.time)}</span></div>`;
     case "next":
-      return `<div class="when"><span class="when-label">Berikutnya</span><span class="when-val">${fmtTime(status.slot.start)}</span></div>`;
+      return `<div class="when"><span class="when-label">Berikutnya</span><span class="when-val">${fmtTime(status.time)}</span></div>`;
     case "done":
       return `<div class="when muted"><span class="when-label">Selesai</span><span class="when-val">hari ini</span></div>`;
     default:
@@ -112,9 +112,14 @@ export function detailHTML({ route, service, dirId }) {
   const schedule = route.schedule?.length
     ? `<ul class="slots">${route.schedule
         .map((s) => {
-          const live = status.state === "live" && status.slot === s;
-          return `<li class="slot${live ? " live" : ""}"><span class="slot-label">${live ? '<i class="pulse"></i>' : ""}${esc(s.label)}</span>
-            <span class="slot-time">${fmtWindow(s)} <small>WIB</small></span></li>`;
+          const chips = s.times
+            .map((t) => {
+              const hot = status.slot === s && status.time === t;
+              const cls = hot ? (status.state === "live" ? " live" : " next") : "";
+              return `<span class="time${cls}">${fmtTime(t)}</span>`;
+            })
+            .join("");
+          return `<li class="slot"><span class="slot-label">${esc(s.label)}</span><span class="times">${chips}<small>WIB</small></span></li>`;
         })
         .join("")}</ul>`
     : `<div class="notice">${ICON.clock}<div><strong>Jam keberangkatan belum tersedia.</strong>

@@ -93,6 +93,11 @@ def read_lines(kmz_path):
     return lines
 
 
+# Jam berangkat pagi dari daerah asal; sore semuanya berangkat dari Wonosari pukul 14:00.
+SIBONA_PAGI = {"gedangsari": "05:30", "sokoliman": "05:45", "nglipar": "05:40", "semanu": "06:00",
+               "tanjungsari": "05:40", "ponjong": "05:45", "semin": "05:40"}
+
+
 def build_route(kmz_path, color):
     origin = Path(kmz_path).stem.split("_-_")[0].replace("_", " ").strip()
     lines = read_lines(kmz_path)
@@ -120,7 +125,10 @@ def build_route(kmz_path, color):
         "lengthKm": round(km, 1),
         "geometryQuality": "detailed",
         "note": "Jalur digambar dari file KMZ. Halte di sepanjang rute belum tercatat.",
-        "schedule": [],
+        "schedule": [
+            {"label": f"Pagi · dari {origin}", "times": [SIBONA_PAGI[origin.lower()]]},
+            {"label": "Siang · dari Wonosari", "times": ["14:00"]},
+        ],
         "directions": directions,
         "stops": [
             {"name": o_name, "lng": start[0], "lat": start[1]},
@@ -191,16 +199,17 @@ def split_out_and_back(line):
 
 # ---------------------------------------------------------------- SiBulan (Sleman)
 
+SLEMAN_JADWAL = [
+    {"label": "Pagi", "times": ["06:00", "07:00"]},
+    {"label": "Siang – sore", "times": ["13:00", "14:00", "15:00", "15:30"]},
+]
+
 SLEMAN = [
     # (nama garis di KMZ, id, nama rute, titik awal, titik akhir, warna, jadwal)
     ("Adisutjipto - Pakem", "sibulan-adisutjipto-pakem", "SiBulan · Adisutjipto – Pakem",
-     "Adisutjipto", "Pakem", "#e8590c",
-     [{"label": "Berangkat sekolah", "start": "06:00", "end": "08:00"},
-      {"label": "Pulang sekolah", "start": "14:00", "end": "16:00"}]),
+     "Adisutjipto", "Pakem", "#e8590c", SLEMAN_JADWAL),
     ("Dishub Sleman - Pasar Godean", "sibulan-dishub-godean", "SiBulan · Dishub Sleman – Godean",
-     "Dishub Sleman", "Pasar Godean", "#f08c00",
-     [{"label": "Berangkat sekolah", "start": "06:00", "end": "07:00"},
-      {"label": "Pulang sekolah", "start": "14:00", "end": "16:00"}]),
+     "Dishub Sleman", "Pasar Godean", "#f08c00", SLEMAN_JADWAL),
 ]
 
 
@@ -233,43 +242,66 @@ def build_sleman(kmz_path):
 
 # ---------------------------------------------------------------- PANGAS (Bantul)
 
+def project(line, p):
+    """Titik terdekat pada garis (bukan hanya simpul). -> (indeks ruas, t, titik, jarak_m)."""
+    k = math.cos(math.radians(p[1]))
+    best = None
+    for i in range(len(line) - 1):
+        ax, ay = line[i]
+        bx, by = line[i + 1]
+        dx, dy = (bx - ax) * k, by - ay
+        L2 = dx * dx + dy * dy
+        t = 0 if L2 == 0 else max(0, min(1, (((p[0] - ax) * k) * dx + (p[1] - ay) * dy) / L2))
+        q = (ax + (bx - ax) * t, ay + (by - ay) * t)
+        d = dist_m(q, p)
+        if best is None or d < best[3]:
+            best = (i, t, q, d)
+    return best
+
+
 def build_bantul(line_kmz, stops_kmz, turn_name="Alun-alun Triwidadi", near_m=60):
-    """Garis Palbapang -> putar balik -> Palbapang, dipecah di halte putar balik (Alun-alun Triwidadi)."""
+    """Garis Palbapang -> putar balik -> Palbapang, dipecah tepat di halte putar balik (Alun-alun Triwidadi)."""
     (name, line), = read_placemarks(line_kmz)[0]
     stops = merge_stops(read_placemarks(stops_kmz)[1])
     turn = dict(stops)[turn_name]
-    cut = nearest_idx(line, turn)
-    out, back = line[: cut + 1], line[cut:]
+    i, t, q, d = project(line, turn)
+    if d > 40:
+        raise SystemExit(f"{turn_name} terlalu jauh dari garis ({d:.0f} m)")
+    turn = q  # halte dipasang tepat di garis
+    out = line[: i + 1] + [q]
+    back = [q] + line[i + 1 :]
 
-    def stops_on(half, reverse=False):
-        """Halte yang berada <= near_m dari garis separuh ini (+ halte putar balik), urut sepanjang garis."""
+    def stops_on(half):
+        """Halte yang berada <= near_m dari garis separuh ini, urut sepanjang garis."""
         picked = []
         for n, p in stops:
-            i = nearest_idx(half, p)
-            if n == turn_name or dist_m(half[i], p) <= near_m:
-                picked.append((i, n))
+            if n == turn_name:
+                continue
+            j, tt, _, dd = project(half, p)
+            if dd <= near_m:
+                picked.append((j + tt, n))
         return [n for _, n in sorted(picked)]
 
-    out_names, back_names = stops_on(out), stops_on(back)
-    # halte putar balik tepat di ujung: pastikan jadi yang terakhir/pertama
-    out_names = [n for n in out_names if n != turn_name] + [turn_name]
-    back_names = [turn_name] + [n for n in back_names if n != turn_name]
+    out_names = stops_on(out) + [turn_name]
+    back_names = [turn_name] + stops_on(back)
     directions = [
         {"id": "berangkat", "label": "Palbapang - Pajangan", "geometry": simp(out), "stopNames": out_names},
         {"id": "pulang", "label": "Pajangan - Palbapang", "geometry": simp(back), "stopNames": back_names},
     ]
     all_pts = dict(stops)
+    all_pts[turn_name] = turn
     used = []
     for n in out_names + back_names:
         if n not in used:
             used.append(n)
-    first = out_names[0]
     return [{
         "id": "pangas-jalur-1", "service": "bantul", "name": "PANGAS · Jalur 1",
-        "from": first, "to": "Pajangan", "color": "#1c7ed6",
+        "from": out_names[0], "to": "Pajangan", "color": "#1c7ed6",
         "lengthKm": length_km(directions[0]["geometry"]), "geometryQuality": "detailed",
         "note": "Jalur 1 Bus Sekolah Bantul (Pangkas): berangkat dari Terminal Palbapang sampai Alun-alun Triwidadi, lalu pulang kembali ke Terminal Palbapang. Jalur digambar dari file KMZ.",
-        "schedule": [], "directions": directions, "stops": stop_json([(n, all_pts[n]) for n in used]),
+        "schedule": [{"label": "Pagi · dari Palbapang", "times": ["06:15"]},
+                     {"label": "Sore · dari Palbapang", "times": ["14:00"]}],
+        "directions": directions, "stops": stop_json([(n, all_pts[n]) for n in used]),
     }]
 
 

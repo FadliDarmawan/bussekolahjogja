@@ -260,7 +260,13 @@ button { font: inherit; color: inherit; }
 .stoplist li { counter-increment: stop; position: relative; padding: 5px 0 5px 18px; font-size: 14px; }
 .stoplist li::before { content: ""; position: absolute; left: -22px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 2px solid var(--c, #888); }
 
-/* ---- by Transport for Yogyakarta ---- */
-.by { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 11px; font-weight: 600; color: var(--muted); }
-.by-logo { display: inline-flex; align-items: center; background: #171a21; border-radius: 7px; padding: 4px 8px; }
-.by-logo img { display: block; height: 16px; width: auto; }
+/* ---- pembuat ---- */
+.by { margin-top: 3px; font-size: 11px; font-weight: 600; color: var(--faint); }
+
+/* ---- jam berangkat (chip) ---- */
+.slot { flex-wrap: wrap; row-gap: 8px; }
+.times { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+.times small { font-size: 11px; font-weight: 600; color: var(--faint); }
+.time { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; padding: 3px 9px; border-radius: 8px; background: rgba(23,26,33,.06); }
+.time.next { background: #171a21; color: #fff; }
+.time.live { background: #0b8a5a; color: #fff; }

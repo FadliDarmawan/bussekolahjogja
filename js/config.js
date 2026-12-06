@@ -11,7 +11,7 @@ export const CONFIG = {
    * 2) File PMTiles:   pmtilesUrl: "/tiles/diy.pmtiles"   (harus mendukung HTTP range request)
    * Jika keduanya kosong, peta memakai tile raster OSM sebagai cadangan sementara.
    */
-  protomapsApiKey: "ed3acf093a24c3f4",
+  protomapsApiKey: "",
   pmtilesUrl: "",
   theme: "light",
   lang: "id",

@@ -131,8 +131,11 @@ export function createMap({ container, onRouteClick }) {
       const dir = (isSel && r.directions.find((d) => d.id === dirId)) || r.directions[0];
       const props = { id: r.id, color: r.color, state };
 
-      lineFeatures.push({ type: "Feature", properties: props, geometry: { type: "LineString", coordinates: dir.geometry } });
-      if (!selectedId || isSel) coords.push(...dir.geometry);
+      // Rute terpilih: hanya arah yang dipilih. Lainnya: semua arah (berangkat & pulang).
+      for (const d of isSel ? [dir] : r.directions) {
+        lineFeatures.push({ type: "Feature", properties: props, geometry: { type: "LineString", coordinates: d.geometry } });
+        if (!selectedId || isSel) coords.push(...d.geometry);
+      }
 
       // Rute terpilih: halte arah yang dipilih. Lainnya: hanya ujung-ujungnya.
       const stops = isSel ? (dir.stopNames ? r.stops.filter((x) => dir.stopNames.includes(x.name)) : r.stops) : [r.stops[0], r.stops[r.stops.length - 1]];

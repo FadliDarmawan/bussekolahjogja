@@ -8,9 +8,6 @@ const toMinutes = (hhmm) => {
 /** "06:00" -> "06.00" (format jam Indonesia). */
 export const fmtTime = (t) => t.replace(":", ".");
 
-export const fmtWindow = (slot) =>
-  slot.start === slot.end ? fmtTime(slot.start) : `${fmtTime(slot.start)} – ${fmtTime(slot.end)}`;
-
 /** Menit sejak 00:00 di zona waktu WIB. */
 export function nowMinutes(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-GB", {
@@ -23,19 +20,18 @@ export function nowMinutes(date = new Date()) {
   return get("hour") * 60 + get("minute");
 }
 
+/** Setiap jadwal berisi jam berangkat tunggal: {label, times: ["06:00", ...]}. */
+const JUST_LEFT_MIN = 10; // sampai 10 menit setelah jam berangkat dianggap "baru berangkat"
+
 /**
- * @returns {{state: "none"|"live"|"next"|"done", slot?: object}}
+ * @returns {{state: "none"|"live"|"next"|"done", slot?: object, time?: string}}
  */
 export function scheduleStatus(route, now = nowMinutes()) {
-  const slots = route.schedule ?? [];
-  if (!slots.length) return { state: "none" };
+  const deps = (route.schedule ?? []).flatMap((slot) => (slot.times ?? []).map((time) => ({ slot, time, m: toMinutes(time) })));
+  if (!deps.length) return { state: "none" };
 
-  let next = null;
-  for (const slot of slots) {
-    const start = toMinutes(slot.start);
-    const end = toMinutes(slot.end);
-    if (now >= start && now <= end) return { state: "live", slot };
-    if (start > now && (!next || start < toMinutes(next.start))) next = slot;
-  }
-  return next ? { state: "next", slot: next } : { state: "done" };
+  const live = deps.find((d) => now >= d.m && now <= d.m + JUST_LEFT_MIN);
+  if (live) return { state: "live", slot: live.slot, time: live.time };
+  const next = deps.filter((d) => d.m > now).sort((a, b) => a.m - b.m)[0];
+  return next ? { state: "next", slot: next.slot, time: next.time } : { state: "done" };
 }

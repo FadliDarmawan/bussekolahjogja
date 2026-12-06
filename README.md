@@ -1,5 +1,5 @@
 # Bus Sekolah Hub
-Aplikasi Terintegrasi Bus Sekolah Jogja — by Transport for Yogyakarta
+Aplikasi Terintegrasi Bus Sekolah Jogja — by Fadli Darmawan
 
 Web peta rute dan jam berangkat bus sekolah DIY: SiBulan (Sleman), SiBONA (Gunungkidul), PANGAS (Bantul), Bus Sekolahku (Kulon Progo).
 Statis murni (HTML + ES modules), bisa langsung di-deploy ke Vercel / Netlify / GitHub Pages.
