@@ -63,3 +63,12 @@ Wajib lewat server (bukan file://) karena memakai ES modules dan fetch.
 | Bus Sekolahku (Kulon Progo) | `kulonprogo-rute-b.kmz` + `kulonprogo-halte.kmz` | Loop. Rute A = Rute B dibalik. Arah jarum jam ditentukan otomatis (luas bertanda); Rute B ternyata **berlawanan** jarum jam |
 
 Jalankan ulang: `python tools/build_routes.py kmz/*.kmz`
+
+
+## Deploy di Vercel (kunci Protomaps lewat Environment Variable)
+
+1. Vercel > Project > Settings > Environment Variables: tambahkan `PROTOMAPS_API_KEY` (lihat `.env.example`).
+2. `vercel.json` sudah mengatur Build Command `npm run build` dan Output `dist`.
+3. Redeploy. Build menulis `dist/js/env.js` dari variabel tersebut.
+
+Catatan: ini situs statis, jadi kunci tetap terlihat di browser. Batasi kunci ke domain Vercel kamu di dashboard Protomaps.

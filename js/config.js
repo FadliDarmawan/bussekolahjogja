@@ -1,3 +1,5 @@
+import { ENV } from "./env.js";
+
 /**
  * Konfigurasi tunggal untuk seluruh aplikasi.
  * Ubah di sini, jangan di modul lain.
@@ -11,8 +13,8 @@ export const CONFIG = {
    * 2) File PMTiles:   pmtilesUrl: "/tiles/diy.pmtiles"   (harus mendukung HTTP range request)
    * Jika keduanya kosong, peta memakai tile raster OSM sebagai cadangan sementara.
    */
-  protomapsApiKey: "",
-  pmtilesUrl: "",
+  protomapsApiKey: ENV.protomapsApiKey, // dari env PROTOMAPS_API_KEY (lihat tools/inject-env.mjs)
+  pmtilesUrl: ENV.pmtilesUrl, // dari env PMTILES_URL (opsional)
   theme: "light",
   lang: "id",
   glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
