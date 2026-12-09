@@ -8,12 +8,20 @@ const panel = $("#panel");
 const body = $("#panel-body");
 const isDesktop = () => matchMedia("(min-width: 900px)").matches;
 
-/* ---------- bottom sheet (mobile) ---------- */
-const SNAPS = ["peek", "half", "full"];
-const setSnap = (name) => (panel.dataset.snap = name);
+/* ---------- bottom sheet (mobile): closed / half / full ---------- */
+const SNAPS = ["closed", "half", "full"];
+const handle = $("#sheet-handle");
+let onSnap = null; // diisi saat boot: sesuaikan kamera peta dengan tinggi panel yang baru
+let snapTimer = 0;
+
+function setSnap(name) {
+  panel.dataset.snap = name;
+  handle.setAttribute("aria-expanded", String(name !== "closed"));
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(() => onSnap?.(), 260); // setelah animasi tinggi selesai
+}
 
 function initSheet() {
-  const handle = $("#sheet-handle");
   let startY = 0;
   let startH = 0;
   let moved = false;
@@ -29,19 +37,32 @@ function initSheet() {
     if (!handle.hasPointerCapture(e.pointerId)) return;
     const dy = startY - e.clientY;
     if (Math.abs(dy) > 4) moved = true;
-    panel.style.height = `${Math.max(110, startH + dy)}px`;
+    panel.style.height = `${Math.max(56, startH + dy)}px`;
   });
   const end = (e) => {
     if (!panel.classList.contains("dragging")) return;
     panel.classList.remove("dragging");
-    const cur = SNAPS.indexOf(panel.dataset.snap);
-    const dy = startY - e.clientY;
     panel.style.height = "";
-    if (!moved) return setSnap(SNAPS[(cur + 1) % SNAPS.length]); // ketuk = ganti ukuran
+    const cur = SNAPS.indexOf(panel.dataset.snap);
+    if (!moved) return setSnap(cur === 0 ? "half" : cur === 1 ? "closed" : "half"); // ketuk: buka / tutup
+    const dy = startY - e.clientY;
     setSnap(SNAPS[Math.max(0, Math.min(SNAPS.length - 1, cur + (dy > 40 ? 1 : dy < -40 ? -1 : 0)))]);
   };
   handle.addEventListener("pointerup", end);
   handle.addEventListener("pointercancel", end);
+}
+
+/* ---------- menu filter layanan (mobile) ---------- */
+const menuBtn = $("#menu-btn");
+function setMenu(open) {
+  document.body.classList.toggle("menu-open", open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+}
+function initMenu() {
+  menuBtn.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+  $("#tabs").addEventListener("click", (e) => e.target.closest("a") && setMenu(false));
+  document.addEventListener("click", (e) => !e.target.closest(".topbar") && setMenu(false));
+  document.addEventListener("keydown", (e) => e.key === "Escape" && setMenu(false));
 }
 
 /* ---------- aplikasi ---------- */
@@ -85,23 +106,24 @@ async function boot() {
 
   let lastKey = "";
   let lastRouteId = "";
+  let scheduleOpen = false; // "Jadwal lengkap" tetap terbuka saat tampilan dirender ulang
 
-  function render(state, { fit }) {
+  function paint(state) {
     const route = routeById.get(state.routeId);
-    const visible = routes.filter((r) => !state.slug || r.service === state.slug);
+    const service = serviceBySlug.get(state.slug);
 
     $("#tabs").innerHTML = tabsHTML({ services, routes, slug: state.slug });
+    $("#menu-label").textContent = service ? service.region : "Semua layanan";
+    $("#sheet-title").textContent = route ? route.name : service ? `${service.name} · ${service.region}` : "Semua layanan";
     body.innerHTML = route
-      ? detailHTML({ route, service: serviceBySlug.get(route.service), dirId: state.dirId })
+      ? detailHTML({ route, service: serviceBySlug.get(route.service), dirId: state.dirId, expanded: scheduleOpen })
       : listHTML({ routes, services, slug: state.slug });
 
     document.title = route ? `${route.name} · Bus Sekolah Hub` : "Bus Sekolah Hub · Aplikasi Terintegrasi Bus Sekolah Jogja";
+  }
 
-    if (!fit) return;
-    body.scrollTop = 0;
-    if (!isDesktop() && route && route.id !== lastRouteId) setSnap("half");
-    lastRouteId = state.routeId;
-
+  function fitMap(state) {
+    const visible = routes.filter((r) => !state.slug || r.service === state.slug);
     // Beri ruang agar rute tidak tertutup bottom sheet di mobile.
     const pad = isDesktop() ? 56 : 28;
     const bottom = isDesktop() ? 56 : panel.offsetHeight + 24;
@@ -118,16 +140,30 @@ async function boot() {
   router.subscribe((state) => {
     // Kunci memuat layanan, rute, dan arah: tiap perubahan menggambar ulang peta dan memindahkan kamera.
     const key = `${state.slug}|${state.routeId}|${state.dirId}`;
-    render(state, { fit: key !== lastKey });
+    const changed = key !== lastKey;
     lastKey = key;
+    paint(state);
+    setMenu(false);
+    if (!changed) return;
+
+    body.scrollTop = 0;
+    if (!isDesktop() && state.routeId && state.routeId !== lastRouteId && panel.dataset.snap === "closed") setSnap("half");
+    lastRouteId = state.routeId;
+    fitMap(state);
   });
+
+  onSnap = () => fitMap(router.get());
 
   // Status "sedang beroperasi / berikutnya" diperbarui tiap menit tanpa menggeser peta atau scroll.
   setInterval(() => {
     const y = body.scrollTop;
-    render(router.get(), { fit: false });
+    paint(router.get());
     body.scrollTop = y;
   }, 60_000);
+
+  body.addEventListener("toggle", (e) => {
+    if (e.target.matches?.("details.full-sched")) scheduleOpen = e.target.open;
+  }, true);
 
   // Salin tautan rute.
   body.addEventListener("click", async (e) => {
@@ -146,4 +182,5 @@ async function boot() {
 }
 
 initSheet();
+initMenu();
 boot();

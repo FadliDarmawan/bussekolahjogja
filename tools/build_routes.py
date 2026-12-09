@@ -118,17 +118,13 @@ def build_route(kmz_path, color):
     return {
         "id": f"sibona-{origin.lower().replace(' ', '-')}",
         "service": SERVICE,
-        "name": f"{origin} – Wonosari",
+        "name": f"{origin} - Wonosari",
         "from": o_name,
         "to": HUB,
         "color": color,
         "lengthKm": round(km, 1),
         "geometryQuality": "detailed",
         "note": "Jalur digambar dari file KMZ. Halte di sepanjang rute belum tercatat.",
-        "schedule": [
-            {"label": f"Pagi · dari {origin}", "times": [SIBONA_PAGI[origin.lower()]]},
-            {"label": "Siang · dari Wonosari", "times": ["14:00"]},
-        ],
         "directions": directions,
         "stops": [
             {"name": o_name, "lng": start[0], "lat": start[1]},
@@ -199,17 +195,12 @@ def split_out_and_back(line):
 
 # ---------------------------------------------------------------- SiBulan (Sleman)
 
-SLEMAN_JADWAL = [
-    {"label": "Pagi", "times": ["06:00", "07:00"]},
-    {"label": "Siang – sore", "times": ["13:00", "14:00", "15:00", "15:30"]},
-]
-
 SLEMAN = [
-    # (nama garis di KMZ, id, nama rute, titik awal, titik akhir, warna, jadwal)
-    ("Adisutjipto - Pakem", "sibulan-adisutjipto-pakem", "SiBulan · Adisutjipto – Pakem",
-     "Adisutjipto", "Pakem", "#e8590c", SLEMAN_JADWAL),
-    ("Dishub Sleman - Pasar Godean", "sibulan-dishub-godean", "SiBulan · Dishub Sleman – Godean",
-     "Dishub Sleman", "Pasar Godean", "#f08c00", SLEMAN_JADWAL),
+    # (nama garis di KMZ, id, nama rute, titik awal, titik akhir, warna)
+    ("Adisutjipto - Pakem", "sibulan-adisutjipto-pakem", "Adisutjipto - Pakem",
+     "Adisutjipto", "Pakem", "#e8590c"),
+    ("Dishub Sleman - Pasar Godean", "sibulan-dishub-godean", "Dishub Sleman - Godean",
+     "Dishub Sleman", "Pasar Godean", "#f08c00"),
 ]
 
 
@@ -222,7 +213,7 @@ def build_sleman(kmz_path):
     line_by_name = dict(lines)
     pt = {n: p for n, p in points if len(n) < 25}
     routes = []
-    for lname, rid, name, a, b, color, schedule in SLEMAN:
+    for lname, rid, name, a, b, color in SLEMAN:
         out, back = split_out_and_back(line_by_name[lname])
         directions = [
             {"id": "berangkat", "label": f"{short(a)} - {short(b)}", "geometry": simp(out)},
@@ -234,7 +225,7 @@ def build_sleman(kmz_path):
             "id": rid, "service": "sleman", "name": name, "from": a, "to": b, "color": color,
             "lengthKm": length_km(directions[0]["geometry"]), "geometryQuality": "detailed",
             "note": "Jalur digambar dari file KMZ. Arah Berangkat dan Pulang memakai jalur masing-masing.",
-            "schedule": schedule, "directions": directions,
+            "directions": directions,
             "stops": stop_json([(a, pt[a]), (b, pt[b])]),
         })
     return routes
@@ -295,12 +286,10 @@ def build_bantul(line_kmz, stops_kmz, turn_name="Alun-alun Triwidadi", near_m=60
         if n not in used:
             used.append(n)
     return [{
-        "id": "pangas-jalur-1", "service": "bantul", "name": "PANGAS · Jalur 1",
+        "id": "pangas-jalur-1", "service": "bantul", "name": "Palbapang - Pajangan",
         "from": out_names[0], "to": "Pajangan", "color": "#1c7ed6",
         "lengthKm": length_km(directions[0]["geometry"]), "geometryQuality": "detailed",
-        "note": "Jalur 1 Bus Sekolah Bantul (Pangkas): berangkat dari Terminal Palbapang sampai Alun-alun Triwidadi, lalu pulang kembali ke Terminal Palbapang. Jalur digambar dari file KMZ.",
-        "schedule": [{"label": "Pagi · dari Palbapang", "times": ["06:15"]},
-                     {"label": "Sore · dari Palbapang", "times": ["14:00"]}],
+        "note": "Jalur 1 Bus Sekolah Bantul (PANGKAS): berangkat dari Terminal Palbapang sampai Alun-alun Triwidadi, lalu pulang kembali ke Terminal Palbapang. Jalur digambar dari file KMZ.",
         "directions": directions, "stops": stop_json([(n, all_pts[n]) for n in used]),
     }]
 
@@ -336,15 +325,75 @@ def build_kulonprogo(line_kmz, stops_kmz):
         by_name = dict(ordered)
         routes.append({
             "id": f"bus-sekolahku-{rid}", "service": "kulonprogo",
-            "name": f"Bus Sekolahku · {letter} ({arah})", "from": hub, "to": hub, "color": color,
+            "name": f"{letter} ({arah})", "from": hub, "to": hub, "color": color,
             "lengthKm": length_km(g), "geometryQuality": "detailed",
             "note": "Rute berbentuk loop. Rute A adalah kebalikan Rute B. Jalur digambar dari file KMZ.",
-            "schedule": [],
             "directions": [{"id": "loop", "label": f"{letter} ({arah})", "sub": f"Loop dari dan kembali ke {hub}",
                             "geometry": g, "stopNames": stop_names}],
             "stops": stop_json([(n, by_name[n]) for n in stop_names]),
         })
     return routes
+
+
+# ---------------------------------------------------------------- jadwal
+
+# Jadwal dipisah dari geometri supaya mudah diubah. Per rute & arah:
+#   from  = terminal tempat bus BERANGKAT pada arah itu
+#   times = jam berangkat (kosong = tidak ada keberangkatan dari titik itu)
+#   note  = keterangan tambahan (opsional)
+SLEMAN_TIMES = ["06:00", "07:00", "13:00", "14:00", "15:00", "15:30"]  # kedua ujung berangkat bersamaan
+
+SCHEDULE = {
+    "sibulan-adisutjipto-pakem": {
+        "berangkat": {"from": "Adisutjipto", "to": "Pakem", "times": SLEMAN_TIMES},
+        "pulang": {"from": "Pakem", "to": "Adisutjipto", "times": SLEMAN_TIMES},
+    },
+    "sibulan-dishub-godean": {
+        "berangkat": {"from": "Dishub Sleman", "to": "Godean", "times": SLEMAN_TIMES},
+        "pulang": {"from": "Godean", "to": "Dishub Sleman", "times": SLEMAN_TIMES},
+    },
+    "pangas-jalur-1": {
+        "berangkat": {"from": "Palbapang", "to": "Pajangan", "times": ["06:15", "14:00"]},
+        "pulang": {"from": "Pajangan", "to": "Palbapang", "times": [],
+                   "note": "Keberangkatan dari Pajangan mengikuti kedatangan bus dari Pajangan. "
+                           "Pantau posisi bus untuk memperkirakan keberangkatan."},
+    },
+}
+
+
+# Rute yang berangkat serentak dari dua ujung: teks asal keberangkatan yang ditampilkan.
+DEPART_FROM = {
+    "sibulan-adisutjipto-pakem": "Pakem dan Adisutjipto",
+    "sibulan-dishub-godean": "Dishub dan Godean",
+}
+
+
+def apply_schedule(route):
+    """Isi from/to/times/label pada setiap arah, dan beri judul rute tanpa awalan layanan."""
+    route.pop("schedule", None)
+    rid = route["id"]
+    if rid in DEPART_FROM:
+        route["departFrom"] = DEPART_FROM[rid]
+    if rid.startswith("sibona-"):
+        origin = rid.split("-", 1)[1].capitalize()
+        pagi = SIBONA_PAGI[origin.lower()]
+        spec = {
+            "ke-wonosari": {"from": origin, "to": "Wonosari", "times": [pagi]},
+            "dari-wonosari": {"from": "Wonosari", "to": origin, "times": ["14:00"]},
+        }
+    else:
+        spec = SCHEDULE.get(rid, {})
+    for d in route["directions"]:
+        sp = spec.get(d["id"])
+        if sp:
+            d["from"], d["to"], d["times"] = sp["from"], sp["to"], sp["times"]
+            d["label"] = f'{sp["from"]} → {sp["to"]}'
+            if sp.get("note"):
+                d["timesNote"] = sp["note"]
+        else:
+            d.setdefault("times", [])
+        d.pop("sub", None)
+    return route
 
 
 def main(paths):
@@ -361,7 +410,7 @@ def main(paths):
         + build_bantul(k / "bantul-jalur-1.kmz", k / "bantul-halte.kmz")
         + build_kulonprogo(k / "kulonprogo-rute-b.kmz", k / "kulonprogo-halte.kmz")
     )
-    routes = manual["routes"] + kmz_routes
+    routes = [apply_schedule(r) for r in manual["routes"] + kmz_routes]
     out = {"services": manual["services"], "routes": routes}
     (ROOT / "data").mkdir(exist_ok=True)
     (ROOT / "data" / "routes.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")

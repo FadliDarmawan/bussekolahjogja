@@ -2,7 +2,7 @@
  * Template HTML murni: (data) => string. Tanpa akses DOM, jadi mudah diuji.
  * Navigasi memakai <a href="#/..."> biasa supaya setiap tampilan punya tautan sendiri.
  */
-import { scheduleStatus, fmtTime } from "./schedule.js";
+import { scheduleStatus, directionStatus, fmtTime } from "./schedule.js";
 
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESC[c]);
@@ -10,7 +10,7 @@ export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ESC[c]);
 export const href = (...parts) => "#/" + parts.filter(Boolean).map(encodeURIComponent).join("/");
 const km = (n) => (n == null ? null : `${n.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`);
 
-const svg = (body) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const svg = (body) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICON = {
   back: svg('<path d="M15 18l-6-6 6-6"/>'),
   link: svg('<path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 5"/><path d="M14 11a5 5 0 0 0-7.07 0L4.8 13.12a5 5 0 0 0 7.07 7.07L13 19"/>'),
@@ -18,10 +18,12 @@ const ICON = {
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
 };
 
-/* ---------- tab layanan ---------- */
+const FOOT = `<p class="foot">Jam dan rute dapat berubah. Konfirmasi ke Dinas Perhubungan setempat sebelum bepergian.</p>`;
+
+/* ---------- filter layanan (tab di desktop, menu di mobile) ---------- */
 export function tabsHTML({ services, routes, slug }) {
   const items = [
-    { slug: "", label: "Semua", color: "#171a21", n: routes.length },
+    { slug: "", label: "Semua layanan", color: "#171a21", n: routes.length },
     ...services.map((s) => ({ slug: s.slug, label: s.region, color: s.color, n: routes.filter((r) => r.service === s.slug).length })),
   ];
   return items
@@ -32,103 +34,122 @@ export function tabsHTML({ services, routes, slug }) {
     .join("");
 }
 
-/* ---------- blok waktu di kartu ---------- */
-function whenHTML(status) {
+/* ---------- baris rute (ringkas) ---------- */
+/** "Dari Pakem dan Adisutjipto" / "Dari Wonosari". */
+const originOf = (route, froms) => route.departFrom ?? froms.join(" dan ");
+
+function whenHTML(status, route) {
   switch (status.state) {
     case "live":
-      return `<div class="when live"><span class="when-label"><i class="pulse"></i>Baru berangkat</span><span class="when-val">${fmtTime(status.time)}</span></div>`;
+      return `<div class="when live"><b><i class="pulse"></i>${fmtTime(status.time)}</b><small>baru berangkat</small></div>`;
     case "next":
-      return `<div class="when"><span class="when-label">Berikutnya</span><span class="when-val">${fmtTime(status.time)}</span></div>`;
+      return `<div class="when"><b>${fmtTime(status.time)}</b><small>Dari ${esc(originOf(route, status.froms))}</small></div>`;
     case "done":
-      return `<div class="when muted"><span class="when-label">Selesai</span><span class="when-val">hari ini</span></div>`;
+      return `<div class="when muted"><b>Selesai</b><small>hari ini</small></div>`;
     default:
-      return `<div class="when muted"><span class="when-label">Jam berangkat</span><span class="when-val">belum ada</span></div>`;
+      return `<div class="when muted"><b>–</b><small>belum ada jadwal</small></div>`;
   }
 }
 
-function cardHTML(route, service) {
-  const meta = [`<span class="chip">${esc(service.name)}</span>`];
-  if (route.lengthKm) meta.push(`<span class="chip">${km(route.lengthKm)}</span>`);
-  if (route.geometryQuality === "approx") meta.push(`<span class="chip warn">Jalur indikatif</span>`);
-  return `<a class="card" href="${href(route.service, route.id)}" style="--c:${esc(route.color)}">
-    <span class="card-bar"></span>
-    <div class="card-main">
-      <h3>${esc(route.name)}</h3>
-      <p>${esc(route.from)} → ${esc(route.to)}</p>
-      <div class="chips">${meta.join("")}</div>
-    </div>
-    ${whenHTML(scheduleStatus(route))}
+function rowHTML(route, service) {
+  const approx = route.geometryQuality === "approx" ? `<span class="badge warn">Jalur indikatif</span>` : "";
+  return `<a class="row" href="${href(route.service, route.id)}" style="--c:${esc(route.color)}">
+    <div class="row-main"><h3>${esc(route.name)}</h3><span class="badge">${esc(service.name)}</span>${approx}</div>
+    ${whenHTML(scheduleStatus(route), route)}
   </a>`;
 }
 
-/* ---------- daftar rute ---------- */
+const emptyHTML = (service) => `<div class="empty"><strong>Data rute ${esc(service.name)} belum tersedia.</strong>
+  <span>Rute akan muncul di sini setelah data dari dinas setempat ditambahkan.</span></div>`;
+
+/* ---------- daftar: semua layanan / satu layanan ---------- */
 export function listHTML({ routes, services, slug }) {
-  const bySlug = new Map(services.map((s) => [s.slug, s]));
-  const visible = routes.filter((r) => !slug || r.service === slug);
-  const service = bySlug.get(slug);
+  const service = services.find((s) => s.slug === slug);
 
-  const head = `<div class="list-head"><h2>${service ? esc(service.name) : "Semua layanan"}</h2>
-    <p>${service ? esc(service.region) + " · " : ""}${visible.length} rute</p></div>`;
-
-  let body;
-  if (!visible.length) {
-    body = `<div class="empty"><strong>Data rute ${service ? esc(service.name) : ""} belum tersedia.</strong>
-      <span>Rute akan muncul di sini setelah data dari dinas setempat ditambahkan.</span></div>`;
-  } else if (service) {
-    body = visible.map((r) => cardHTML(r, service)).join("");
-  } else {
-    body = services
-      .map((s) => {
-        const group = visible.filter((r) => r.service === s.slug);
-        return group.length
-          ? `<section class="group"><h4 style="--c:${esc(s.color)}"><i class="dot"></i>${esc(s.name)} · ${esc(s.region)}</h4>${group.map((r) => cardHTML(r, s)).join("")}</section>`
-          : "";
-      })
-      .join("");
+  if (service) {
+    const group = routes.filter((r) => r.service === slug);
+    return `<a class="back" href="${href()}">${ICON.back}Semua layanan</a>
+      <header class="list-head"><h2>${esc(service.name)}</h2><p>${esc(service.region)} · ${group.length} rute</p></header>
+      ${group.length ? group.map((r) => rowHTML(r, service)).join("") : emptyHTML(service)}${FOOT}`;
   }
 
-  const foot = `<p class="foot">Jam dan rute dapat berubah. Konfirmasi ke Dinas Perhubungan setempat sebelum bepergian.</p>`;
-  return head + body + foot;
+  const groups = services
+    .map((s) => {
+      const group = routes.filter((r) => r.service === s.slug);
+      return `<section class="group"><h4 style="--c:${esc(s.color)}"><i class="dot"></i>${esc(s.region)}</h4>
+        ${group.length ? group.map((r) => rowHTML(r, s)).join("") : `<p class="group-empty">Data rute belum tersedia.</p>`}</section>`;
+    })
+    .join("");
+  return `<header class="list-head"><h2>Semua layanan</h2><p>${routes.length} rute di ${services.length} kabupaten</p></header>${groups}${FOOT}`;
 }
 
 /* ---------- detail rute ---------- */
-export function detailHTML({ route, service, dirId }) {
-  const status = scheduleStatus(route);
+function chipsHTML(dir, st) {
+  return (dir.times ?? [])
+    .map((t) => `<span class="time${st.time === t && st.state !== "done" ? ` ${st.state}` : ""}">${fmtTime(t)}</span>`)
+    .join("");
+}
+
+function statusLine(route, dir, st) {
+  const from = esc(route.departFrom ?? dir.from);
+  switch (st.state) {
+    case "live":
+      return `Baru berangkat pukul ${fmtTime(st.time)} dari ${from}.`;
+    case "next":
+      return `Berikutnya pukul ${fmtTime(st.time)} dari ${from}.`;
+    case "done":
+      return st.later
+        ? `Bus dari ${esc(dir.from)} sudah habis hari ini. Berikutnya melayani pukul ${fmtTime(st.later.time)} dari ${esc(st.later.dir.from)} ke ${esc(st.later.dir.to)}.`
+        : "Tidak ada keberangkatan lagi hari ini.";
+    default:
+      return esc(dir.timesNote || "Belum ada jadwal untuk arah ini.");
+  }
+}
+
+function scheduleHTML(route, dir, expanded) {
+  if (!route.directions.some((d) => d.times?.length)) {
+    return `<div class="notice">${ICON.clock}<div><strong>Jam keberangkatan belum tersedia.</strong>
+      <span>Jadwal akan ditampilkan di sini setelah data dari dinas setempat ditambahkan.</span></div></div>`;
+  }
+
+  const st = directionStatus(route, dir);
+  const card = `<section class="when-card">
+      <p class="wc-head">Berangkat dari <b>${esc(route.departFrom ?? dir.from)}</b>${dir.times?.length ? " · WIB" : ""}</p>
+      ${dir.times?.length ? `<div class="times">${chipsHTML(dir, st)}</div>` : ""}
+      <p class="wc-note">${statusLine(route, dir, st)}</p>
+    </section>`;
+
+  const rows = route.directions
+    .map((d) => {
+      const s = directionStatus(route, d);
+      return `<li class="slot"><div class="slot-label"><strong>${esc(d.label)}</strong>
+        <small>${d.times?.length ? `Berangkat dari ${esc(d.from)}` : esc(d.timesNote || "Tidak ada keberangkatan")}</small></div>
+        ${d.times?.length ? `<div class="times sm">${chipsHTML(d, s)}</div>` : ""}</li>`;
+    })
+    .join("");
+
+  return `${card}<details class="full-sched"${expanded ? " open" : ""}>
+      <summary>Jadwal lengkap · WIB</summary><ul class="slots">${rows}</ul></details>`;
+}
+
+export function detailHTML({ route, service, dirId, expanded = false }) {
+  const dir = route.directions.find((d) => d.id === dirId) || route.directions[0];
 
   const segment =
     route.directions.length > 1
       ? `<nav class="seg" aria-label="Arah perjalanan">${route.directions
-          .map((d) => `<a href="${href(route.service, route.id, d.id)}"${d.id === dirId ? ' aria-current="true"' : ""}>${esc(d.label)}</a>`)
+          .map((d) => `<a href="${href(route.service, route.id, d.id)}"${d.id === dir.id ? ' aria-current="true"' : ""}>${esc(d.label)}</a>`)
           .join("")}</nav>`
       : "";
 
-  const dir = route.directions.find((d) => d.id === dirId) || route.directions[0];
-  const dirSub = dir.sub ? `<p class="dir-sub">${esc(dir.sub)}</p>` : "";
   const stopList = dir.stopNames?.length > 2
     ? `<h4 class="sec">Halte · ${dir.stopNames.length}</h4>
        <ol class="stoplist">${dir.stopNames.map((n) => `<li>${esc(n)}</li>`).join("")}</ol>`
     : "";
 
-  const schedule = route.schedule?.length
-    ? `<ul class="slots">${route.schedule
-        .map((s) => {
-          const chips = s.times
-            .map((t) => {
-              const hot = status.slot === s && status.time === t;
-              const cls = hot ? (status.state === "live" ? " live" : " next") : "";
-              return `<span class="time${cls}">${fmtTime(t)}</span>`;
-            })
-            .join("");
-          return `<li class="slot"><span class="slot-label">${esc(s.label)}</span><span class="times">${chips}<small>WIB</small></span></li>`;
-        })
-        .join("")}</ul>`
-    : `<div class="notice">${ICON.clock}<div><strong>Jam keberangkatan belum tersedia.</strong>
-        <span>Jadwal akan ditampilkan di sini setelah data dari dinas setempat ditambahkan.</span></div></div>`;
-
-  const notices = [];
-  if (route.geometryQuality === "approx") {
-    notices.push(`<div class="notice warn">${ICON.info}<div><strong>Jalur di peta indikatif.</strong><span>Garis belum mengikuti jalan sebenarnya.</span></div></div>`);
-  }
+  const notices = route.geometryQuality === "approx"
+    ? `<div class="notice warn">${ICON.info}<div><strong>Jalur di peta indikatif.</strong><span>Garis belum mengikuti jalan sebenarnya.</span></div></div>`
+    : "";
 
   const rows = [
     ["Layanan", `${esc(service.name)} · ${esc(service.region)}`],
@@ -140,19 +161,18 @@ export function detailHTML({ route, service, dirId }) {
 
   return `<a class="back" href="${href(route.service)}">${ICON.back}Semua rute ${esc(service.region)}</a>
     <header class="detail-head" style="--c:${esc(route.color)}">
-      <span class="swatch"></span>
-      <div><h2>${esc(route.name)}</h2><p>${esc(service.name)} · ${esc(service.region)}</p></div>
+      <h2>${esc(route.name)}</h2>
+      <span class="badge">${esc(service.name)}</span>
     </header>
-    ${segment}${dirSub}
-    <h4 class="sec">Jam keberangkatan</h4>
-    ${schedule}
-    ${notices.join("")}
+    ${segment}
+    <div style="--c:${esc(route.color)}">${scheduleHTML(route, dir, expanded)}</div>
+    ${notices}
     ${stopList}
     <h4 class="sec">Rincian</h4>
     <dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
     ${route.note ? `<p class="note">${esc(route.note)}</p>` : ""}
     <button class="btn" type="button" data-copy>${ICON.link}<span>Salin tautan rute</span></button>
-    <p class="foot">Jam dan rute dapat berubah. Konfirmasi ke Dinas Perhubungan setempat sebelum bepergian.</p>`;
+    ${FOOT}`;
 }
 
 export const loadingHTML = `<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>`;

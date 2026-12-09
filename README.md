@@ -72,3 +72,10 @@ Jalankan ulang: `python tools/build_routes.py kmz/*.kmz`
 3. Redeploy. Build menulis `dist/js/env.js` dari variabel tersebut.
 
 Catatan: ini situs statis, jadi kunci tetap terlihat di browser. Batasi kunci ke domain Vercel kamu di dashboard Protomaps.
+
+
+## Jadwal keberangkatan
+
+Jadwal ada di `tools/build_routes.py` (bagian `SCHEDULE` dan `SIBONA_PAGI`), terpisah dari geometri. Tiap arah rute punya
+`from` (terminal tempat bus berangkat), `to`, dan `times`. `times` kosong = tidak ada keberangkatan dari titik itu
+(contoh: PANGKAS tidak berangkat dari Pajangan). Setelah mengubah jadwal: `python tools/build_routes.py kmz/*_-_Wonosari.kmz`.
