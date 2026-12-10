@@ -35,14 +35,14 @@
     },
     {
       "slug": "kulonprogo",
-      "name": "Bus Sekolahku",
+      "name": "Bus Sekolahku & Transigrak",
       "region": "Kulon Progo",
       "color": "#ae3ec9",
       "center": [
-        110.16,
-        -7.865
+        110.1,
+        -7.88
       ],
-      "zoom": 12
+      "zoom": 11
     }
   ],
   "routes": []

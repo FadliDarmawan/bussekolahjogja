@@ -54,7 +54,7 @@ function whenHTML(status, route) {
 function rowHTML(route, service) {
   const approx = route.geometryQuality === "approx" ? `<span class="badge warn">Jalur indikatif</span>` : "";
   return `<a class="row" href="${href(route.service, route.id)}" style="--c:${esc(route.color)}">
-    <div class="row-main"><h3>${esc(route.name)}</h3><span class="badge">${esc(service.name)}</span>${approx}</div>
+    <div class="row-main"><h3>${esc(route.name)}</h3><span class="badge">${esc(route.program ?? service.name)}</span>${approx}</div>
     ${whenHTML(scheduleStatus(route), route)}
   </a>`;
 }
@@ -152,7 +152,7 @@ export function detailHTML({ route, service, dirId, expanded = false }) {
     : "";
 
   const rows = [
-    ["Layanan", `${esc(service.name)} · ${esc(service.region)}`],
+    ["Layanan", `${esc(route.program ?? service.name)} · ${esc(service.region)}`],
     ...(route.from === route.to
       ? [["Titik awal & akhir", esc(route.from)]]
       : [["Asal", esc(route.from)], ["Tujuan", esc(route.to)]]),
@@ -162,7 +162,7 @@ export function detailHTML({ route, service, dirId, expanded = false }) {
   return `<a class="back" href="${href(route.service)}">${ICON.back}Semua rute ${esc(service.region)}</a>
     <header class="detail-head" style="--c:${esc(route.color)}">
       <h2>${esc(route.name)}</h2>
-      <span class="badge">${esc(service.name)}</span>
+      <span class="badge">${esc(route.program ?? service.name)}</span>
     </header>
     ${segment}
     <div style="--c:${esc(route.color)}">${scheduleHTML(route, dir, expanded)}</div>

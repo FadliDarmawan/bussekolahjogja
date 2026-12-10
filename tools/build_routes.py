@@ -335,6 +335,45 @@ def build_kulonprogo(line_kmz, stops_kmz):
     return routes
 
 
+# ---------------------------------------------------------------- Transigrak (Kulon Progo)
+
+def build_transigrak(kmz_path):
+    """Dua rute: loop SLBN 1 (satu arah) dan Congot <-> SLBN 1 (dua arah, garis terpisah per arah)."""
+    lines, points = read_placemarks(kmz_path)
+    pts = {n: p for n, p in points if n in ("Congot", "SLBN 1 Kulon Progo")}
+    loop = next(l for n, l in lines if "Srikayangan" in n)
+    congot_slbn = next(l for n, l in lines if n.startswith("Congot"))
+    slbn_congot = next(l for n, l in lines if n.startswith("Directions from"))
+    ccw = signed_area(loop) > 0
+    print(f"  Transigrak loop: {'berlawanan' if ccw else 'searah'} jarum jam")
+
+    slbn, congot = "SLBN 1 Kulon Progo", "Congot"
+    loop_route = {
+        "id": "transigrak-slbn-loop", "service": "kulonprogo", "program": "Transigrak",
+        "name": "SLBN 1 - Srikayangan - Milir - Wates", "from": slbn, "to": slbn, "color": "#c2255c",
+        "lengthKm": length_km(simp(loop)), "geometryQuality": "detailed",
+        "note": f"Rute loop yang berawal dan berakhir di {slbn}, melewati Srikayangan, Milir, dan Wates "
+                f"({'berlawanan' if ccw else 'searah'} jarum jam). Jalur digambar dari file KMZ.",
+        "directions": [{"id": "loop", "label": f"Loop dari {slbn}", "from": slbn, "to": slbn, "times": [],
+                        "geometry": simp(loop)}],
+        "stops": stop_json([(slbn, pts[slbn])]),
+    }
+    two_way = {
+        "id": "transigrak-congot-slbn", "service": "kulonprogo", "program": "Transigrak",
+        "name": "Congot - SLBN 1 Kulon Progo", "from": congot, "to": slbn, "color": "#5c940d",
+        "lengthKm": length_km(simp(congot_slbn)), "geometryQuality": "detailed",
+        "note": "Jalur digambar dari file KMZ.",
+        "directions": [
+            {"id": "congot-slbn", "label": f"{congot} → {slbn}", "from": congot, "to": slbn, "times": [],
+             "geometry": simp(congot_slbn), "stopNames": [congot, slbn]},
+            {"id": "slbn-congot", "label": f"{slbn} → {congot}", "from": slbn, "to": congot, "times": [],
+             "geometry": simp(slbn_congot), "stopNames": [slbn, congot]},
+        ],
+        "stops": stop_json([(congot, pts[congot]), (slbn, pts[slbn])]),
+    }
+    return [loop_route, two_way]
+
+
 # ---------------------------------------------------------------- jadwal
 
 # Jadwal dipisah dari geometri supaya mudah diubah. Per rute & arah:
@@ -355,7 +394,7 @@ SCHEDULE = {
     "pangas-jalur-1": {
         "berangkat": {"from": "Palbapang", "to": "Pajangan", "times": ["06:15", "14:00"]},
         "pulang": {"from": "Pajangan", "to": "Palbapang", "times": [],
-                   "note": "Keberangkatan dari Pajangan mengikuti kedatangan bus dari Pajangan. "
+                   "note": "Keberangkatan dari Pajangan mengikuti kedatangan bus dari Palbapang. "
                            "Pantau posisi bus untuk memperkirakan keberangkatan."},
     },
 }
@@ -409,6 +448,7 @@ def main(paths):
         + kmz_routes
         + build_bantul(k / "bantul-jalur-1.kmz", k / "bantul-halte.kmz")
         + build_kulonprogo(k / "kulonprogo-rute-b.kmz", k / "kulonprogo-halte.kmz")
+        + build_transigrak(k / "transigrak-kulonprogo.kmz")
     )
     routes = [apply_schedule(r) for r in manual["routes"] + kmz_routes]
     out = {"services": manual["services"], "routes": routes}
