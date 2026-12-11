@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Bus Sekolah Hub · Aplikasi Terintegrasi Bus Sekolah Jogja</title>
+  <meta name="description" content="Bus Sekolah Hub oleh Fadli Darmawan. Peta rute dan jam keberangkatan bus sekolah di Daerah Istimewa Yogyakarta: SiBulan (Sleman), SiBONA (Gunungkidul), PANGAS (Bantul), dan Bus Sekolahku (Kulon Progo).">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#171a21"/><path d="M9 21V12.5A3.5 3.5 0 0 1 12.5 9h7a3.5 3.5 0 0 1 3.5 3.5V21H9Z" fill="#ffc933"/><rect x="11" y="12" width="10" height="4.5" rx="1" fill="#171a21"/><circle cx="13" cy="21" r="2" fill="#171a21"/><circle cx="19" cy="21" r="2" fill="#171a21"/></svg>
+      <div class="brand-text">
+        <h1>Bus Sekolah Hub</h1>
+        <p>Aplikasi Terintegrasi Bus Sekolah Jogja</p>
+        <div class="by">by Fadli Darmawan</div>
+      </div>
+      <button id="bell-btn" class="bell-btn" type="button" aria-label="Pengumuman" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <b id="bell-count"></b>
+      </button>
+      <button id="menu-btn" class="menu-btn" type="button" aria-expanded="false" aria-controls="tabs" aria-label="Filter layanan">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <span id="menu-label">Semua layanan</span>
+      </button>
+    </div>
+    <nav id="tabs" class="tabs" aria-label="Pilih layanan"></nav>
+  </header>
+
+  <div id="map" aria-label="Peta rute bus sekolah"></div>
+  <div id="live-chip" class="live-chip" hidden role="status" aria-live="polite"></div>
+
+  <div id="announce" class="announce" hidden>
+    <div class="announce-back" data-close></div>
+    <div class="announce-box" role="dialog" aria-modal="true" aria-labelledby="announce-label">
+      <div id="announce-label" class="sr-only">Pengumuman</div>
+      <div id="announce-card"></div>
+      <div class="announce-nav">
+        <button type="button" id="ann-prev" aria-label="Sebelumnya">‹</button>
+        <span id="ann-pos"></span>
+        <button type="button" id="ann-next" aria-label="Berikutnya">›</button>
+        <button type="button" id="ann-close" class="primary" data-close>Mengerti</button>
+      </div>
+    </div>
+  </div>
+
+  <aside id="panel" class="panel" data-snap="half">
+    <button id="sheet-handle" class="handle" type="button" aria-expanded="true" aria-label="Buka atau tutup daftar rute">
+      <span class="grip"></span>
+      <span id="sheet-title" class="sheet-title"></span>
+      <svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div id="panel-body" class="panel-body"></div>
+  </aside>
+
+  <noscript><p class="noscript">Situs ini memerlukan JavaScript untuk menampilkan peta.</p></noscript>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+  <script src="https://unpkg.com/protomaps-themes-base@4.5.0/dist/protomaps-themes-base.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

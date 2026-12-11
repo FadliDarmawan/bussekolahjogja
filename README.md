@@ -1,81 +1,46 @@
 # Bus Sekolah Hub
-Aplikasi Terintegrasi Bus Sekolah Jogja — by Fadli Darmawan
 
-Web peta rute dan jam berangkat bus sekolah DIY: SiBulan (Sleman), SiBONA (Gunungkidul), PANGAS (Bantul), Bus Sekolahku (Kulon Progo).
-Statis murni (HTML + ES modules), bisa langsung di-deploy ke Vercel / Netlify / GitHub Pages.
+Situs terpadu bus sekolah DIY (peta, jadwal, libur, pengumuman, posisi bus) + panel admin per kabupaten.
 
-## Struktur
-
-```
-index.html            kerangka halaman
-css/app.css           semua gaya (token di :root)
-js/config.js          SATU-SATUNYA tempat pengaturan (basemap, zona waktu, kamera)
-js/main.js            perakit: memuat data, router, peta, bottom sheet
-js/router.js          hash router  #/  #/sleman  #/sleman/<id-rute>/<arah>
-js/map.js             MapLibre + Protomaps, layer rute (casing, garis, panah, halte)
-js/schedule.js        logika jam (WIB), status "beroperasi / berikutnya"
-js/ui.js              template HTML murni (tanpa akses DOM)
-data/manual.json      layanan + rute yang diisi manual (Sleman, Bantul, ...)
-data/routes.json      HASIL BUILD, jangan diedit tangan
-tools/build_routes.py KMZ + manual.json -> routes.json
-kmz/                  file sumber KMZ (SiBONA)
-```
-
-## Basemap Protomaps
-
-Isi salah satu di `js/config.js`:
-
-- `protomapsApiKey`: pakai API Protomaps, atau
-- `pmtilesUrl`: `"/tiles/diy.pmtiles"`. Ekstrak area DIY saja (beberapa MB):
-
-```bash
-pmtiles extract https://build.protomaps.com/YYYYMMDD.pmtiles public/tiles/diy.pmtiles \
-  --bbox=110.0,-8.25,110.9,-7.5
-```
-
-Jika keduanya kosong, peta memakai tile OSM sementara (hanya untuk pengembangan).
-
-## Menambah / memperbarui data
-
-- Rute dari KMZ (nama file `Asal_-_Wonosari.kmz`, berisi dua jalur pergi dan pulang):
-  `python tools/build_routes.py kmz/*.kmz`
-- Rute manual atau jadwal: edit `data/manual.json` lalu jalankan perintah di atas.
-  Isi `schedule` dengan `{ "label": "Berangkat sekolah", "start": "06:00", "end": "07:00" }`.
-  Daftar `schedule` kosong menampilkan "Jam keberangkatan belum tersedia".
-- `geometryQuality: "approx"` memberi label "Jalur indikatif" di UI.
+## Arsitektur
+- **Situs publik**: HTML/JS murni di `public/` (MapLibre + Protomaps), dilayani di `/`. Data dari `GET /api/public` (cache 30 dtk); jika gagal memakai snapshot `public/data/routes.json`.
+- **Admin**: Next.js 14 (App Router) di `/admin`, login username + kata sandi (NextAuth v4, hash scrypt, terkunci 10 menit setelah 5 kali salah), server actions dengan pemeriksaan izin per aksi, riwayat perubahan.
+- **Database**: Postgres. Produksi = Neon (`DATABASE_URL`); lokal = PGlite (tanpa instalasi). SQL mentah, skema di `db/schema.sql`.
+- **Posisi bus**: `GET /api/live` (dibaca peta) dan `POST /api/live/ingest` (diisi perangkat GPS).
 
 ## Menjalankan lokal
-
 ```bash
-python3 -m http.server 8000   # buka http://localhost:8000
+npm install
+cp .env.example .env.local        # isi seperlunya
+SUPERADMIN_USERNAME=admin SUPERADMIN_PASSWORD=ganti-ini-123 SEED_DEMO=1 npm run dev
 ```
+Buka http://localhost:3000 (tambah `?demo=live` untuk bus simulasi). Admin: `/admin`, masuk dengan username/kata sandi superadmin di atas (akun dibuat otomatis saat login pertama).
 
-Wajib lewat server (bukan file://) karena memakai ES modules dan fetch.
+## Deploy (Vercel + Neon)
+1. Buat database Neon, salin connection string ke `DATABASE_URL`.
+2. Isi variabel lingkungan sesuai `.env.example`. `SUPERADMIN_USERNAME`/`SUPERADMIN_PASSWORD` hanya dipakai untuk membuat superadmin pertama; setelah itu ganti kata sandi di **Akun saya** dan hapus `SUPERADMIN_PASSWORD` dari Vercel.
+3. Deploy. Tabel dibuat dan data rute diisi dari `data/routes.json`: jalankan sekali `DATABASE_URL=... npm run db:seed` (menerapkan skema + mengisi rute).
+4. Masuk ke `/admin` dengan akun superadmin, buat akun admin tiap kabupaten di **Pengguna** (username + kata sandi awal; reset = isi ulang kata sandi untuk username yang sama).
 
+## Peran
+- **Superadmin**: semua kabupaten/layanan, lingkup "semua layanan", kelola pengguna.
+- **Admin kabupaten**: hanya rute/layanan di kabupatennya; tidak bisa lingkup "semua". Dicek di server pada setiap aksi, peran dibaca ulang dari DB tiap permintaan.
 
-## Sumber data KMZ
+## Cara kerja libur & jadwal
+- **Libur**: lingkup semua/kabupaten/layanan/rute + rentang tanggal (WIB). Yang paling spesifik menang. Hari operasi rute (default 7 hari) juga bisa diatur.
+- **Jadwal dasar**: jam per arah. **Penyesuaian**: geser ± menit atau ganti jam, dengan rentang tanggal & hari tertentu (mis. Jumat). Rute > layanan, arah spesifik > semua arah, terbaru menang; tidak ditumpuk.
+- Perubahan tampil di publik dalam ≤ 30 detik (cache).
 
-| Layanan | Berkas di `kmz/` | Perlakuan |
-|---|---|---|
-| SiBulan (Sleman) | `sleman-sibulan.kmz` | Tiap garis pergi-pulang dipecah di titik terjauh → arah **Berangkat** & **Pulang** |
-| SiBONA (Gunungkidul) | `<Asal>_-_Wonosari.kmz` | Dua garis → `ke-wonosari` / `dari-wonosari` |
-| PANGAS (Bantul) | `bantul-jalur-1.kmz` + `bantul-halte.kmz` | Dipecah Berangkat / Pulang; halte kembar digabung |
-| Bus Sekolahku (Kulon Progo) | `kulonprogo-rute-b.kmz` + `kulonprogo-halte.kmz` | Loop. Rute A = Rute B dibalik. Arah jarum jam ditentukan otomatis (luas bertanda); Rute B ternyata **berlawanan** jarum jam |
+## Pelacakan GPS
+```bash
+curl -X POST https://DOMAIN/api/live/ingest -H "Authorization: Bearer $LIVE_INGEST_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"busId":"SB-01","routeId":"sibulan-adisutjipto-pakem","dirId":"berangkat","lng":110.41,"lat":-7.70,"heading":90,"speed":28}'
+```
+`routeId`/`dirId` = id di data rute. Posisi > 2 menit tampak abu-abu, > 10 menit hilang.
 
-Jalankan ulang: `python tools/build_routes.py kmz/*.kmz`
+## Pengujian
+`npm test` (logika libur/jadwal, izin, data publik). E2E admin: lihat komentar di `tests/e2e/admin.e2e.mjs`.
 
-
-## Deploy di Vercel (kunci Protomaps lewat Environment Variable)
-
-1. Vercel > Project > Settings > Environment Variables: tambahkan `PROTOMAPS_API_KEY` (lihat `.env.example`).
-2. `vercel.json` sudah mengatur Build Command `npm run build` dan Output `dist`.
-3. Redeploy. Build menulis `dist/js/env.js` dari variabel tersebut.
-
-Catatan: ini situs statis, jadi kunci tetap terlihat di browser. Batasi kunci ke domain Vercel kamu di dashboard Protomaps.
-
-
-## Jadwal keberangkatan
-
-Jadwal ada di `tools/build_routes.py` (bagian `SCHEDULE` dan `SIBONA_PAGI`), terpisah dari geometri. Tiap arah rute punya
-`from` (terminal tempat bus berangkat), `to`, dan `times`. `times` kosong = tidak ada keberangkatan dari titik itu
-(contoh: PANGKAS tidak berangkat dari Pajangan). Setelah mengubah jadwal: `python tools/build_routes.py kmz/*_-_Wonosari.kmz`.
+## Data rute
+`python3 tools/build_routes.py` mengubah KMZ di `kmz/` menjadi `data/routes.json`; `npm run db:seed:force` memuat ulang ke DB (jadwal/ rute dari admin akan tertimpa).

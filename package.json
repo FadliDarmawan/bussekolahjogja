@@ -1,6 +1,26 @@
 {
   "name": "bus-sekolah-hub",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node tools/inject-env.mjs" }
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/sync-snapshot.mjs && next build",
+    "start": "next start",
+    "db:seed": "node db/seed.mjs",
+    "db:seed:force": "node db/seed.mjs --force",
+    "data": "python3 tools/build_routes.py kmz/*_-_Wonosari.kmz && node scripts/sync-snapshot.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "0.10.4",
+    "@vercel/blob": "0.27.0",
+    "next": "14.2.35",
+    "next-auth": "4.24.11",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.2.17"
+  }
 }
