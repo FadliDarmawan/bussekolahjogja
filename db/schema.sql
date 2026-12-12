@@ -22,6 +22,7 @@ create table if not exists routes (
   id serial primary key,
   slug text unique not null,
   service_id int not null references services(id),
+  depart_from text,                              -- berangkat bersamaan dari dua ujung (mis. "Pakem dan Adisutjipto")
   program text,                                  -- badge khusus (mis. Transigrak)
   name text not null,
   from_name text,
@@ -156,3 +157,6 @@ create table if not exists bus_positions (
   speed_kmh real,
   updated_at timestamptz not null default now()
 );
+
+-- Migrasi untuk database yang dibuat sebelum kolom ini ada
+alter table routes add column if not exists depart_from text;

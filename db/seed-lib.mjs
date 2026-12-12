@@ -29,12 +29,16 @@ export async function seed({ sql, tx }, { force = false, quiet = false, file = "
   let n = 0;
   for (const r of data.routes) {
     const exists = (await sql`select id from routes where slug = ${r.id}`)[0];
-    if (exists && !force) continue;
+    if (exists && !force) {
+      // lengkapi kolom yang baru ditambahkan tanpa menimpa suntingan admin
+      if (r.departFrom) await sql`update routes set depart_from = ${r.departFrom} where id = ${exists.id} and depart_from is null`;
+      continue;
+    }
     if (exists) await sql`delete from routes where id = ${exists.id}`;
 
     const [row] = await sql`
-      insert into routes (slug, service_id, program, name, from_name, to_name, color, length_km, geometry_quality, note, sort)
-      values (${r.id}, (select id from services where slug = ${r.service}), ${r.program ?? null}, ${r.name},
+      insert into routes (slug, service_id, depart_from, program, name, from_name, to_name, color, length_km, geometry_quality, note, sort)
+      values (${r.id}, (select id from services where slug = ${r.service}), ${r.departFrom ?? null}, ${r.program ?? null}, ${r.name},
               ${r.from ?? null}, ${r.to ?? null}, ${r.color}, ${r.lengthKm ?? null}, ${r.geometryQuality ?? "detailed"},
               ${r.note ?? null}, ${n++})
       returning id`;

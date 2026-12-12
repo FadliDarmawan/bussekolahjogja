@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export async function GET() {
   try {
     const data = await loadPublicData();
-    return NextResponse.json(data, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" } });
+    return NextResponse.json(data, { headers: { "Cache-Control": "public, s-maxage=5, stale-while-revalidate=15" } });
   } catch (e) {
     console.error("[api/public]", e);
     return NextResponse.json({ error: "data_unavailable" }, { status: 503 });
