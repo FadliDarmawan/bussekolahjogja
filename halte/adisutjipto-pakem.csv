@@ -1,0 +1,227 @@
+WKT,name,description
+"POINT (110.435707 -7.784482)",Bandara Adisujtipto,Tujuan / Destination:
+
+1. Makam Sorogenen = 1A
+2. KKP Yogyakarta = 3A, 14
+3. Hyundai = 1A, 1B, 3A, 3B , 5B
+"POINT (110.43099 -7.783365)",Maguwo Sambilegi,Tujuan / Destination:
+
+1. Bandara Adisujtipto = 1A, 1B, 3A, 3B, 5B, 14
+"POINT (110.4297676 -7.7820377)",KKP Yogyakarta,Tujuan / Destination:
+
+1. Disnakertrans - A = 3A, 14
+"POINT (110.4308177 -7.7744754)",Binamarga,Tujuan / Destination:
+
+1. Maguwo Sambilegi = 3B, 14
+"POINT (110.4311507 -7.7709644)",Selokan Mataram Maguwo,Tujuan / Destination:
+
+1. Binamarga = 3B, 14
+"POINT (110.431053 -7.7693474)",Disnakertrans (Barat),Tujuan / Destination:
+
+1. Instiper - A = 14
+
+2. SMKN 1 Depok - Jl. Raya Tajem - A = 3A
+"POINT (110.4315539 -7.7678959)",Disnakertrans (Timur),Tujuan / Destination:
+
+1. Selokan Mataram Maguwo = 3B, 14
+"POINT (110.41583 -7.699539)",Simpang Besi (Timur),Tujuan / Destination:
+
+1. RSU Gramedika - B = 14
+2. Wedangan Kampoeng - B = 12
+"POINT (110.41573 -7.699638)",Simpang Besi (Barat),Tujuan / Destination:
+
+1. YAKKUM - A = 12, 14
+"POINT (110.41799 -7.695587)",YAKKUM (Barat),Tujuan / Destination:
+
+1. Boulevard UII = 12, 14
+"POINT (110.418066 -7.695527)",YAKKUM (Timur),Tujuan / Destination:
+
+1. Simpang Besi Jakal - B = 12, 14
+"POINT (110.418798 -7.687785)",UII (Timur),Tujuan / Destination:
+
+1. YAKKUM - B = 12, 14
+"POINT (110.418762 -7.687344)",UII (Barat),Tujuan / Destination:
+
+1. Simpang Degolan - A = 12, 14
+"POINT (110.417154 -7.687415)",Boulevard UII,Tujuan / Destination:
+
+1. UII (Barat Jalan) = 12, 14
+2. UII (Timur Jalan) = 12, 14
+"POINT (110.419322 -7.683566)",Simpang Degolan (Barat),Tujuan / Destination:
+
+1. Raminten - A = 12, 14
+"POINT (110.419343 -7.683598)",Simpang Degolan (Timur),Tujuan / Destination:
+
+1. Boulevard UII = 12, 14
+"POINT (110.417292 -7.67616)",Raminten (Timur),Tujuan / Destination:
+
+1. Simpang Degolan - B = 12, 14
+"POINT (110.417241 -7.675984)",Raminten (Barat),Tujuan / Destination:
+
+1. Dusun Kledokan - A = 12, 14
+"POINT (110.417367 -7.673081)",Dusun Kledokan (Timur),Tujuan / Destination:
+
+1. Raminten - B = 12, 14
+"POINT (110.417356 -7.672633)",Dusun Kledokan (Barat),Tujuan / Destination:
+
+1. RS Panti Nugroho = 12, 14
+"POINT (110.417578 -7.669253)",RS Panti Nugroho,Tujuan / Destination:
+
+1. Terminal Pakem = 12, 14
+"POINT (110.417624 -7.66924)",SMPN 4 Pakem,Tujuan / Destination:
+
+1. Dusun Kledokan - B = 12, 14
+"POINT (110.417681 -7.668386)",SDN Percobaan 3 Pakem,Tujuan / Destination:
+
+1. SMPN 4 Pakem = 12, 14
+"POINT (110.419971 -7.666887)",Terminal Pakem,Tujuan / Destination:
+
+1. SDN Percobaan 3 Pakem = 12, 14
+"POINT (110.416973 -7.701158)",RSU Gramedika (Selatan),Tujuan / Destination:
+
+1. Simpang Besi Jakal - A = 14
+"POINT (110.416983 -7.701122)",RSU Gramedika (Utara),Tujuan / Destination:
+
+1. SDN Selomulyo - B = 14
+"POINT (110.4204886 -7.7022368)",SDN Selomulyo (Utara),Tujuan / Destination:
+
+1. Kantor Kal. Sukoharjo = 14
+"POINT (110.420705 -7.702408)",SDN Selomulyo (Selatan),Tujuan / Destination:
+
+1. RSU Gramedika - A = 14
+"POINT (110.4251882 -7.7037569)",Kantor Kal. Sukoharjo (Utara),Tujuan / Destination:
+
+1. Lap. Klidon - B = 14
+"POINT (110.4264725 -7.7041348)",Lapangan Klidon (Utara),Tujuan / Destination:
+
+1. SPBU Mindi - B = 14
+"POINT (110.42658 -7.70425)",Lapangan Klidon (Selatan),Tujuan / Destination:
+
+1. SDN Selomulyo - A = 14
+"POINT (110.4311687 -7.7047925)",SPBU Mindi (Utara),Tujuan / Destination:
+
+1. Simpang Losari - B = 14
+"POINT (110.431012 -7.704874)",SPBU Mindi (Selatan),Tujuan / Destination:
+
+1. Lap. Klidon - A = 14
+"POINT (110.433159 -7.7047712)",Simpang Losari (Utara),Tujuan / Destination:
+
+1. SMAN 2 Ngaglik - B = 14
+"POINT (110.433026 -7.704858)",Simpang Losari (Selatan),Tujuan / Destination:
+
+1. SPBU Mindi - A = 14
+"POINT (110.4349724 -7.7048012)",SMAN 2 Ngaglik (Utara),Tujuan / Destination:
+
+1. Timur Jembatan Yapah - B = 14
+"POINT (110.4350453 -7.7048883)",SMAN 2 Ngaglik (Selatan),Tujuan / Destination:
+
+1. Simpang Losari - A = 14
+"POINT (110.439171 -7.705065)",Timur Jembatan Yapah (Selatan),Tujuan / Destination:
+
+1. SMAN 2 Ngaglik - A = 14
+"POINT (110.439306 -7.7049899)",Timur Jembatan Yapah (Utara),Tujuan / Destination:
+
+1. Tugu Batas Desa Yapah - B = 14
+"POINT (110.4426499 -7.7037138)",Tugu Batas Desa Yapah (Utara),Tujuan / Destination:
+
+1. Puskesmas Ngemplak - B = 14
+"POINT (110.4421691 -7.7040922)",Tugu Batas Desa Yapah (Selatan),Tujuan / Destination:
+
+1. Timur Jembatan Yapah - A = 14
+"POINT (110.444695 -7.702958)",Puskesmas Ngemplak (Selatan),Tujuan / Destination:
+
+1. Tugu Batas Desa Yapah - A = 14
+"POINT (110.4445486 -7.7029358)",Puskesmas Ngemplak (Utara),Tujuan / Destination:
+
+1. Pasar Jangkang - B = 14
+"POINT (110.447337 -7.702117)",Pasar Jangkang (Selatan),Tujuan / Destination:
+
+1. Puskesmas Ngemplak - A = 14
+"POINT (110.4474316 -7.7020069)",Pasar Jangkang (Utara),Tujuan / Destination:
+
+1. Dusun Kenthi - B = 14
+"POINT (110.448886 -7.7115094)",Dusun Kenthi (Timur),Tujuan / Destination:
+
+1. RS Kemasan - B = 14
+"POINT (110.448765 -7.711392)",Dusun Kenthi (Barat),Tujuan / Destination:
+
+1. Pasar Jangkang - A = 14
+"POINT (110.4479903 -7.7132507)",RS Kemasan (Barat),Tujuan / Destination:
+
+1. Dusun Kenthi - A = 14
+"POINT (110.447841 -7.713741)",RS Kemasan (Selatan),Tujuan / Destination:
+
+1. Jl. Raya Kabunan - B = 14
+"POINT (110.442839 -7.713238)",Jl. Raya Kabunan (Utara),Tujuan / Destination:
+
+1. RS Kemasan - A = 14
+"POINT (110.441913 -7.714561)",Jl. Raya Kabunan (Timur),Tujuan / Destination:
+
+1. Simpang Kabunan - B = 14
+"POINT (110.4385982 -7.7185289)",Simpang Kabunan (Utara),Tujuan / Destination:
+
+1. Jl. Raya Kabunan - A = 14
+"POINT (110.438207 -7.719485)",Simpang Kabunan (Timur),Tujuan / Destination:
+
+1. Simpang Selomartani - B = 14
+"POINT (110.438121 -7.722343)",Simpang Selomartani (Utara),Tujuan / Destination:
+
+1. Simpang Kabunan - A = 14
+"POINT (110.437981 -7.722407)",Simpang Selomartani (Selatan),Tujuan / Destination:
+
+1. Simpang Babadan - B = 14
+"POINT (110.435447 -7.723298)",Simpang Babadan (Timur),Tujuan / Destination:
+
+1. Kantor Kal. Wedomartani - B = 14
+"POINT (110.435479 -7.723143)",Simpang Babadan (Barat),Tujuan / Destination:
+
+1. Simpang Selomartani - A = 14
+"POINT (110.434855 -7.731258)",Kantor Kal. Wedomartani (Timur),Tujuan / Destination:
+
+1. Indomaret Pokoh Sambiroto - B = 14
+"POINT (110.434815 -7.731518)",Kantor Kal. Wedomartani (Barat),Tujuan / Destination:
+
+1. Simpang Babadan - A = 14
+"POINT (110.434607 -7.735557)",Indomaret Pokoh Sambiroto (Barat),Tujuan / Destination:
+
+1. Kantor Kal. Wedomartani - A = 14
+"POINT (110.434613 -7.736081)",Indomaret Pokoh Sambiroto (Timur),Tujuan / Destination:
+
+1. Budi Mulia Dua - B = 14
+"POINT (110.434187 -7.742948)",Budi Mulia Dua (Barat),Tujuan / Destination:
+
+1. Indomaret Pokoh Sambiroto - A = 14
+"POINT (110.4342 -7.743183)",Budi Mulia Dua (Timur),Tujuan / Destination:
+
+1. UNRIYO - B = 14
+"POINT (110.434164 -7.746332)",UNRIYO (Barat),Tujuan / Destination:
+
+1. Budi Mulia Dua - A = 14
+"POINT (110.4342453 -7.7462867)",UNRIYO (Timur),Tujuan / Destination:
+
+1. MAN 2 Sleman - B = 14
+"POINT (110.434525 -7.75037)",MAN 2 Sleman (Barat),Tujuan / Destination:
+
+1. UNRIYO - A = 14
+"POINT (110.434545 -7.750425)",MAN 2 Sleman (Timur),Tujuan / Destination:
+
+1. KUA Depok - B = 14
+"POINT (110.433779 -7.755539)",KUA Depok (Barat),Tujuan / Destination:
+
+1. MAN 2 Sleman - A = 14
+"POINT (110.4338739 -7.7554803)",KUA Depok (Timur),Tujuan / Destination:
+
+1. SDN 1 Depok - B = 14
+"POINT (110.4329073 -7.7607254)",SDN 1 Depok,Tujuan / Destination:
+
+1. KUA Depok - A = 14
+"POINT (110.4329673 -7.7609099)",Pasar Stan,Tujuan / Destination:
+
+1. SMKN 1 Depok - Jl. Raya Tajem - B = 14
+"POINT (110.431445 -7.765256)",SMKN 1 Depok (Barat),Tujuan / Destination:
+
+1. SDN 1 Depok - A = 14
+"POINT (110.4315879 -7.7652839)",SMKN 1 Depok (Timur),Tujuan / Destination:
+
+1. Disnakertrans - B = 14
+"POINT (110.4251556 -7.7038355)",Kantor Kal. Sukoharjo (Selatan),

@@ -7,7 +7,7 @@ Pemakaian:
 
 Sumber data:
   - SiBONA (Gunungkidul): "<Asal>_-_Wonosari.kmz", dua LineString (pergi & pulang).
-  - SiBulan (Sleman): sleman-sibulan.kmz, tiap LineString = satu rute pergi-pulang
+  - SiBulan (Sleman): halte/*.csv = titik halte (dua sisi jalan digabung); sleman-sibulan.kmz, tiap LineString = satu rute pergi-pulang
     (berangkat lalu kembali). Dipecah di titik terjauh dari awal -> Berangkat / Pulang.
   - PANGAS (Bantul): bantul-jalur-1.kmz (garis) + bantul-halte.kmz (titik halte).
   - Bus Sekolahku (Kulon Progo): kulonprogo-rute-b.kmz (loop; Rute A = kebalikannya)
@@ -208,10 +208,50 @@ def short(n):
     return n.replace("Pasar ", "")
 
 
+HALTE_SLEMAN = {
+    "sibulan-adisutjipto-pakem": "adisutjipto-pakem.csv",
+    "sibulan-dishub-godean": "dishub-godean.csv",
+}
+# Koreksi penulisan nama halte dari CSV.
+HALTE_RENAME = {"Bandara Adisujtipto": "Bandara Adisutjipto"}
+SIDE = re.compile(r"\s*\((?:Barat|Timur|Utara|Selatan)\)\s*$")
+NEAR_M = 18  # halte dianggap dilayani suatu arah bila <= 18 m dari jalurnya
+
+
+def read_halte_csv(path):
+    """CSV My Maps: kolom WKT 'POINT (lng lat)', name, description (bisa multibaris, tak selalu dikutip)."""
+    text = Path(path).read_text("utf-8")
+    return [(HALTE_RENAME.get(m[3].strip(), m[3].strip()), (float(m[1]), float(m[2])))
+            for m in re.finditer(r'^"POINT \(([\d.\-]+) ([\d.\-]+)\)",([^,\n]+)', text, re.M)]
+
+
+def sleman_stops(raw, directions, a_name, b_name):
+    """Gabung dua sisi jalan (nama sama tanpa (Barat/Timur/...)) -> satu halte; urutkan per arah menurut jalurnya.
+    Halte ujung (a_name, b_name) selalu di awal/akhir tiap arah."""
+    groups = {}
+    for n, p in raw:
+        groups.setdefault(SIDE.sub("", n), []).append(p)
+    merged = {n: (sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps)) for n, ps in groups.items()}
+
+    def pos(line, p):
+        i, t, _, _ = project(line, p)
+        return i + t
+
+    for d in directions:
+        g = d["geometry"]
+        mid = [n for n, ps in groups.items()
+               if n not in (a_name, b_name) and min(project(g, p)[3] for p in ps) <= NEAR_M]
+        mid.sort(key=lambda n: pos(g, merged[n]))
+        ends = (a_name, b_name) if d["id"] == "berangkat" else (b_name, a_name)
+        d["stopNames"] = [ends[0]] + mid + [ends[1]]
+    order = directions[0]["stopNames"]
+    used = list(order) + [n for n in directions[1]["stopNames"] if n not in order]
+    return stop_json([(n, merged[n]) for n in used])
+
+
 def build_sleman(kmz_path):
     lines, points = read_placemarks(kmz_path)
     line_by_name = dict(lines)
-    pt = {n: p for n, p in points if len(n) < 25}
     routes = []
     for lname, rid, name, a, b, color in SLEMAN:
         out, back = split_out_and_back(line_by_name[lname])
@@ -219,14 +259,21 @@ def build_sleman(kmz_path):
             {"id": "berangkat", "label": f"{short(a)} - {short(b)}", "geometry": simp(out)},
             {"id": "pulang", "label": f"{short(b)} - {short(a)}", "geometry": simp(back)},
         ]
-        directions[0]["stopNames"] = [a, b]
-        directions[1]["stopNames"] = [b, a]
+        raw = read_halte_csv(ROOT / "halte" / HALTE_SLEMAN[rid])
+        names = {SIDE.sub("", n) for n, _ in raw}
+        # nama halte ujung di CSV (mis. "Bandara Adisutjipto", "Terminal Pakem")
+        ends = {
+            "sibulan-adisutjipto-pakem": ("Bandara Adisutjipto", "Terminal Pakem"),
+            "sibulan-dishub-godean": ("Dishub Sleman", "Pasar Godean"),
+        }[rid]
+        assert all(e in names for e in ends), (rid, ends)
+        stops = sleman_stops(raw, directions, *ends)
         routes.append({
             "id": rid, "service": "sleman", "name": name, "from": a, "to": b, "color": color,
             "lengthKm": length_km(directions[0]["geometry"]), "geometryQuality": "detailed",
-            "note": "Jalur digambar dari file KMZ. Arah Berangkat dan Pulang memakai jalur masing-masing.",
+            "note": "Jalur digambar dari file KMZ, halte dari daftar halte SiBulan. Arah Berangkat dan Pulang memakai jalur masing-masing.",
             "directions": directions,
-            "stops": stop_json([(a, pt[a]), (b, pt[b])]),
+            "stops": stops,
         })
     return routes
 
@@ -324,7 +371,7 @@ def build_kulonprogo(line_kmz, stops_kmz):
         g = simp(geom)
         by_name = dict(ordered)
         routes.append({
-            "id": f"bus-sekolahku-{rid}", "service": "kulonprogo", "program": "Transigrak",
+            "id": f"bus-sekolahku-{rid}", "service": "kulonprogo", "program": "Bus Sekolahku",
             "name": f"{letter} ({arah})", "from": hub, "to": hub, "color": color,
             "lengthKm": length_km(g), "geometryQuality": "detailed",
             "note": "Rute berbentuk loop. Rute A adalah kebalikan Rute B. Jalur digambar dari file KMZ.",
@@ -381,6 +428,7 @@ def build_transigrak(kmz_path):
 #   times = jam berangkat (kosong = tidak ada keberangkatan dari titik itu)
 #   note  = keterangan tambahan (opsional)
 SLEMAN_TIMES = ["06:00", "07:00", "13:00", "14:00", "15:00", "15:30"]  # kedua ujung berangkat bersamaan
+GODEAN_TIMES = ["06:00", "06:30", "13:00", "14:00"]  # Dishub Sleman - Godean, kedua ujung bersamaan
 
 SCHEDULE = {
     "sibulan-adisutjipto-pakem": {
@@ -388,8 +436,8 @@ SCHEDULE = {
         "pulang": {"from": "Pakem", "to": "Adisutjipto", "times": SLEMAN_TIMES},
     },
     "sibulan-dishub-godean": {
-        "berangkat": {"from": "Dishub Sleman", "to": "Godean", "times": SLEMAN_TIMES},
-        "pulang": {"from": "Godean", "to": "Dishub Sleman", "times": SLEMAN_TIMES},
+        "berangkat": {"from": "Dishub Sleman", "to": "Godean", "times": GODEAN_TIMES},
+        "pulang": {"from": "Godean", "to": "Dishub Sleman", "times": GODEAN_TIMES},
     },
     "pangas-jalur-1": {
         "berangkat": {"from": "Palbapang", "to": "Pajangan", "times": ["06:15", "14:00"]},
