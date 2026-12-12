@@ -324,7 +324,7 @@ def build_kulonprogo(line_kmz, stops_kmz):
         g = simp(geom)
         by_name = dict(ordered)
         routes.append({
-            "id": f"bus-sekolahku-{rid}", "service": "kulonprogo",
+            "id": f"bus-sekolahku-{rid}", "service": "kulonprogo", "program": "Transigrak",
             "name": f"{letter} ({arah})", "from": hub, "to": hub, "color": color,
             "lengthKm": length_km(g), "geometryQuality": "detailed",
             "note": "Rute berbentuk loop. Rute A adalah kebalikan Rute B. Jalur digambar dari file KMZ.",

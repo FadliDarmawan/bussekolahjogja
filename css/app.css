@@ -291,3 +291,21 @@ body.menu-open .tabs { display: flex; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ======== Libur, jadwal bergeser, pengumuman, posisi bus ======== */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root { --closed: #b42318; --closed-bg: #fef0ee; --closed-line: #f6c7c1; --info: #175cd3; --info-bg: #eaf2ff; }
+
+.row.is-closed { background: #f7f6f2; }
+.row.is-closed h3 { color: #667085; }
+.row.is-closed::before { background: repeating-linear-gradient(to bottom, #98a2b3 0 4px, transparent 4px 7px); }
+.when.closed b { color: var(--closed); font-size: 13px; font-weight: 800; letter-spacing: 0; }
+
+.banner { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; margin: 10px 0; font-size: 12.5px; }
+.banner strong { font-size: 13px; }
+.banner.libur { background: var(--closed-bg); border: 1px solid var(--closed-line); color: var(--closed); }
+.banner.soon { background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn); }
+.linklike { align-self: flex-start; background: none; border: 0; padding: 2px 0; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
+.sched-closed { opacity: 0.5; filter: grayscale(0.6); }
+.sched-closed::before { content: "Jadwal biasa (tidak berlaku selama libur)"; display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+

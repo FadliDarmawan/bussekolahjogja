@@ -80,6 +80,16 @@ async function loadEnv() {
   }
 }
 
+/** Bus sekolah tidak beroperasi Sabtu & Minggu (WIB). */
+const isWeekendWIB = () => /^(Sat|Sun)$/.test(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Jakarta", weekday: "short" }).format(new Date()));
+
+/** Pada akhir pekan semua rute ditandai libur (memakai tampilan libur yang sama di daftar, detail, dan peta). */
+function applyWeekend(routes) {
+  const off = isWeekendWIB();
+  for (const r of routes) r.closed = off ? { reason: "Bus sekolah tidak beroperasi pada hari Sabtu dan Minggu.", weekly: true } : null;
+  return off;
+}
+
 async function boot() {
   await loadEnv();
   body.innerHTML = loadingHTML;
@@ -95,6 +105,7 @@ async function boot() {
   }
 
   const { services, routes } = data;
+  const weekendAtBoot = applyWeekend(routes);
   const serviceBySlug = new Map(services.map((s) => [s.slug, s]));
   const routeById = new Map(routes.map((r) => [r.id, r]));
   const router = createRouter(data);
@@ -156,6 +167,7 @@ async function boot() {
 
   // Status "sedang beroperasi / berikutnya" diperbarui tiap menit tanpa menggeser peta atau scroll.
   setInterval(() => {
+    if (isWeekendWIB() !== weekendAtBoot) return location.reload(); // pergantian hari (Jumat -> Sabtu, Minggu -> Senin)
     const y = body.scrollTop;
     paint(router.get());
     body.scrollTop = y;

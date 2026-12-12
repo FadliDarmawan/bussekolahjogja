@@ -95,8 +95,12 @@ export function createMap({ container, onRouteClick }) {
 
     map.addLayer({ id: "routes-casing", type: "line", source: "routes", layout: line,
       paint: { "line-color": "#ffffff", "line-width": widthExpr(7, 10, 5), "line-opacity": byState(1, 1, 0.5) } }, firstLabel);
-    map.addLayer({ id: "routes-line", type: "line", source: "routes", layout: line,
+    map.addLayer({ id: "routes-line", type: "line", source: "routes", layout: line, filter: ["!=", ["get", "closed"], true],
       paint: { "line-color": ["case", ["==", ["get", "state"], "dim"], "#a9a79c", ["get", "color"]], "line-width": widthExpr(4, 6, 3), "line-opacity": byState(0.95, 1, 0.7) } }, firstLabel);
+    // Rute libur: abu-abu putus-putus.
+    map.addLayer({ id: "routes-closed", type: "line", source: "routes", filter: ["==", ["get", "closed"], true],
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: { "line-color": "#8a8f98", "line-width": widthExpr(4, 6, 3), "line-dasharray": [1.4, 1.6], "line-opacity": 0.9 } }, firstLabel);
     map.addLayer({ id: "routes-hit", type: "line", source: "routes", layout: line,
       paint: { "line-color": "rgba(0,0,0,0.001)", "line-width": 22 } });
 
@@ -105,7 +109,7 @@ export function createMap({ container, onRouteClick }) {
                 "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true } });
 
     map.addLayer({ id: "stops-circle", type: "circle", source: "stops",
-      paint: { "circle-radius": byState(4.5, 7, 3.5), "circle-color": "#ffffff", "circle-stroke-width": 3, "circle-stroke-color": ["case", ["==", ["get", "state"], "dim"], "#a9a79c", ["get", "color"]],
+      paint: { "circle-radius": byState(4.5, 7, 3.5), "circle-color": "#ffffff", "circle-stroke-width": 3, "circle-stroke-color": ["case", ["any", ["==", ["get", "state"], "dim"], ["==", ["get", "closed"], true]], "#a9a79c", ["get", "color"]],
                "circle-opacity": byState(1, 1, 0.6), "circle-stroke-opacity": byState(1, 1, 0.6) } });
     map.addLayer({ id: "stops-label", type: "symbol", source: "stop-labels", filter: ["==", ["get", "state"], "selected"],
       layout: { "text-field": ["get", "name"], "text-font": CONFIG.labelFont, "text-size": 12, "text-anchor": "top",
@@ -129,7 +133,7 @@ export function createMap({ container, onRouteClick }) {
       const isSel = r.id === selectedId;
       const state = selectedId ? (isSel ? "selected" : "dim") : "normal";
       const dir = (isSel && r.directions.find((d) => d.id === dirId)) || r.directions[0];
-      const props = { id: r.id, color: r.color, state };
+      const props = { id: r.id, color: r.color, state, closed: !!r.closed };
 
       // Rute terpilih: hanya arah yang dipilih. Lainnya: semua arah (berangkat & pulang).
       for (const d of isSel ? [dir] : r.directions) {
@@ -174,5 +178,6 @@ export function createMap({ container, onRouteClick }) {
       loaded ? apply(args) : (pending = args);
     },
     resize: () => map.resize(),
+    map,
   };
 }

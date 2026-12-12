@@ -1,6 +1,0 @@
-{
-  "name": "bus-sekolah-hub",
-  "private": true,
-  "type": "module",
-  "scripts": { "build": "node tools/inject-env.mjs" }
-}

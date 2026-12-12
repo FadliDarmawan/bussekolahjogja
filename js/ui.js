@@ -18,6 +18,10 @@ const ICON = {
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
 };
 
+/** "2026-11-25" -> "25 Nov" */
+export const shortDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
+const untilText = (c) => (c.until && c.until !== c.from ? `s.d. ${shortDate(c.until)}` : "");
+
 const FOOT = `<p class="foot">Jam dan rute dapat berubah. Konfirmasi ke Dinas Perhubungan setempat sebelum bepergian.</p>`;
 
 /* ---------- filter layanan (tab di desktop, menu di mobile) ---------- */
@@ -51,11 +55,16 @@ function whenHTML(status, route) {
   }
 }
 
+function closedWhen(route) {
+  const c = route.closed;
+  return `<div class="when closed"><b>Libur</b><small>${esc(c.weekly ? "hari ini" : untilText(c) || "hari ini")}</small></div>`;
+}
+
 function rowHTML(route, service) {
   const approx = route.geometryQuality === "approx" ? `<span class="badge warn">Jalur indikatif</span>` : "";
-  return `<a class="row" href="${href(route.service, route.id)}" style="--c:${esc(route.color)}">
+  return `<a class="row${route.closed ? " is-closed" : ""}" href="${href(route.service, route.id)}" style="--c:${esc(route.color)}">
     <div class="row-main"><h3>${esc(route.name)}</h3><span class="badge">${esc(route.program ?? service.name)}</span>${approx}</div>
-    ${whenHTML(scheduleStatus(route), route)}
+    ${route.closed ? closedWhen(route) : whenHTML(scheduleStatus(route), route)}
   </a>`;
 }
 
@@ -80,7 +89,7 @@ export function listHTML({ routes, services, slug }) {
         ${group.length ? group.map((r) => rowHTML(r, s)).join("") : `<p class="group-empty">Data rute belum tersedia.</p>`}</section>`;
     })
     .join("");
-  return `<header class="list-head"><h2>Semua layanan</h2><p>${routes.length} rute di ${services.length} kabupaten</p></header>${groups}${FOOT}`;
+  return `<header class="list-head"><h2>Semua layanan</h2><p>${routes.length} rute di ${services.length} kabupaten · beroperasi Senin–Jumat</p></header>${groups}${FOOT}`;
 }
 
 /* ---------- detail rute ---------- */
@@ -112,16 +121,16 @@ function scheduleHTML(route, dir, expanded) {
       <span>Jadwal akan ditampilkan di sini setelah data dari dinas setempat ditambahkan.</span></div></div>`;
   }
 
-  const st = directionStatus(route, dir);
+  const st = route.closed ? { state: "none" } : directionStatus(route, dir);
   const card = `<section class="when-card">
       <p class="wc-head">Berangkat dari <b>${esc(route.departFrom ?? dir.from)}</b>${dir.times?.length ? " · WIB" : ""}</p>
       ${dir.times?.length ? `<div class="times">${chipsHTML(dir, st)}</div>` : ""}
-      <p class="wc-note">${statusLine(route, dir, st)}</p>
+      <p class="wc-note">${route.closed ? "Tidak beroperasi selama libur." : statusLine(route, dir, st)}</p>
     </section>`;
 
   const rows = route.directions
     .map((d) => {
-      const s = directionStatus(route, d);
+      const s = route.closed ? { state: "none" } : directionStatus(route, d);
       return `<li class="slot"><div class="slot-label"><strong>${esc(d.label)}</strong>
         <small>${d.times?.length ? `Berangkat dari ${esc(d.from)}` : esc(d.timesNote || "Tidak ada keberangkatan")}</small></div>
         ${d.times?.length ? `<div class="times sm">${chipsHTML(d, s)}</div>` : ""}</li>`;
@@ -159,13 +168,20 @@ export function detailHTML({ route, service, dirId, expanded = false }) {
     route.lengthKm ? ["Panjang jalur", km(route.lengthKm)] : null,
   ].filter(Boolean);
 
+  const c = route.closed;
+  const banner = c
+    ? `<div class="banner libur" role="status"><strong>Libur ${c.weekly ? "hari ini" : esc(untilText(c) || "hari ini")}</strong>
+        <span>${esc(c.reason)}${c.until && c.until !== c.from && !c.weekly ? ` · ${shortDate(c.from)} – ${shortDate(c.until)}` : ""}</span></div>`
+    : "";
+
   return `<a class="back" href="${href(route.service)}">${ICON.back}Semua rute ${esc(service.region)}</a>
     <header class="detail-head" style="--c:${esc(route.color)}">
       <h2>${esc(route.name)}</h2>
       <span class="badge">${esc(route.program ?? service.name)}</span>
     </header>
+    ${banner}
     ${segment}
-    <div style="--c:${esc(route.color)}">${scheduleHTML(route, dir, expanded)}</div>
+    <div class="${c ? "sched-closed" : ""}" style="--c:${esc(route.color)}">${scheduleHTML(route, dir, expanded)}</div>
     ${notices}
     ${stopList}
     <h4 class="sec">Rincian</h4>
